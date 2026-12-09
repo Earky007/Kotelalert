@@ -108,7 +108,7 @@ function render(d) {
   var s = d.samples[d.samples.length - 1];
   var r = !old && s && s.r != null ? RUN[s.r] : null;
   var open = graphs.indexOf('run') >= 0;
-  $('now').textContent = (r ? r[1] + ' ' + r[0] : '❔ Chod kotle není známý') + (open ? ' ✓ graf' : ' 📈');
+  $('now').textContent = (r ? r[1] + ' ' + r[0] : '❔ Chod kotle není známý');
   $('now').className = open ? 'chosen' : '';
   $('now').setAttribute('aria-pressed', open);
   tiles.forEach(function (t) {
