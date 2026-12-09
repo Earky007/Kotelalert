@@ -37,7 +37,6 @@ function picker() {
 function charts() {
   $('charts').textContent = '';
   var from = Date.now() - hours * 3600000;
-  $('ranges').hidden = !graphs.length;
   tiles.forEach(function (t) {
     var k = t[0];
     if (graphs.indexOf(k) < 0 || hidden.indexOf(k) >= 0) return;
@@ -72,6 +71,31 @@ function charts() {
   });
   Array.from($('ranges').children).forEach(function (r) { r.className = Number(r.dataset.h) === hours ? 'active' : ''; });
 }
+var RUN = [['Nejede', '⏸️', '#8a979d'], ['Jede na pelety', '🌰', '#d9831f'], ['Jede na dřevo', '🌲', '#2f8f4e'], ['Udržování', '♨️', '#4a78c2']];
+function runChart() {
+  var from = Date.now() - hours * 3600000, W = Math.max($('app').clientWidth - 20, 280), g = '', total = [0, 0, 0, 0];
+  var X = function (t) { return 18 + (t - from) / (hours * 3600000) * (W - 36); };
+  last.samples.forEach(function (s, i) {
+    if (s.r == null) return;
+    var next = last.samples[i + 1], end = Math.min(next ? next.t : Date.now(), s.t + 360000), start = Math.max(s.t, from);
+    if (end <= start) return;
+    total[s.r] += end - start;
+    g += '<rect x="' + X(start) + '" y="4" height="32" width="' + (X(end) - X(start) + .5) + '" fill="' + RUN[s.r][2] + '"/>';
+  });
+  for (var i = 0; i <= 4; i++) {
+    var t = from + i * hours * 900000;
+    g += '<text text-anchor="middle" x="' + X(t) + '" y="52">' + new Date(t).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' }) + '</text>';
+  }
+  var legend = RUN.map(function (r, i) {
+    var min = Math.round(total[i] / 60000);
+    return '<span><b style="background:' + r[2] + '"></b>' + r[0] + ': ' + Math.floor(min / 60) + ' h ' + min % 60 + ' min</span>';
+  }).join('');
+  $('run').innerHTML = '<figure><svg class="run" viewBox="0 0 ' + W + ' 58">' + g + '</svg><p class="legend">' + legend + '</p></figure>';
+  // aktuální stav z posledního vzorku
+  var s = last.samples[last.samples.length - 1];
+  var fresh = s && s.r != null && Date.now() - last.seen <= last.settings.offline * 60000;
+  $('now').textContent = fresh ? RUN[s.r][1] + ' ' + RUN[s.r][0] : '❔ Chod kotle není známý';
+}
 function render(d) {
   last = d; picker();
   $('live').textContent = '🔄 Obnoveno ' + new Date().toLocaleTimeString('cs-CZ');
@@ -99,6 +123,7 @@ function render(d) {
     row.append(icon, a, b); $('values').appendChild(row);
   });
   charts();
+  runChart();
   list('alarms', d.alarms.map(function (a) { return 'Kód ' + a.code + ' od ' + a.fromDate; }), 'Žádný aktivní alarm');
   list('history', d.history.map(function (h) { return new Date(h.t).toLocaleString('cs-CZ') + ': ' + h.title + ', ' + h.body; }), 'Zatím nic');
   if (!filled) { filled = true; form(d.settings); }
@@ -123,7 +148,7 @@ $('settings').onsubmit = function (e) {
   Array.from($('settings').querySelectorAll('input')).forEach(function (i) { s[i.name] = i.type === 'checkbox' ? i.checked : Number(i.value); });
   refresh({ settings: s }, 'Nastavení uloženo.');
 };
-$('ranges').onclick = function (e) { if (e.target.dataset.h) { hours = Number(e.target.dataset.h); charts(); } };
+$('ranges').onclick = function (e) { if (e.target.dataset.h) { hours = Number(e.target.dataset.h); charts(); runChart(); } };
 $('test').onclick = function () { refresh({ test: true }, 'Test odeslán.'); };
 $('notify').onclick = async function () {
   try {
@@ -149,4 +174,4 @@ auto();
 setInterval(auto, 15000);
 document.addEventListener('visibilitychange', auto);
 window.addEventListener('online', auto);
-window.addEventListener('resize', function () { if (last) charts(); });
+window.addEventListener('resize', function () { if (last) { charts(); runChart(); } });

@@ -18,15 +18,23 @@ module.exports = async (req, res) => {
       await send(cfg, 'Alarm regulátoru', body);
     }
     run.lastAlarm = latest;
-    if (run.seen - (run.sampled || 0) >= 295000) {
-      const s = { t: run.seen };
-      for (const k in run.values) if (['number', 'boolean'].includes(typeof run.values[k]) && k !== 'mode') s[k] = Number(run.values[k]);
-      await addSample(s);
-      run.sampled = run.seen;
-    }
     run.alarms = alarms.filter(a => !a.toDate);
   }
   await evaluate(cfg, run);
+  if (req.method === 'POST' && req.body && req.body.ok) {
+    // r: 0 nejede, 1 pelety, 2 dřevo, 3 udržování
+    const m = run.values.mode, wood = String(run.values.source).startsWith('dřevo');
+    const r = m === 17 ? 2 : [4, 18, 20].includes(m) ? 3 : [2, 3, 12].includes(m) ? 1 : m === 23 ? (wood ? 2 : 1) : 0;
+    // vzorek každých 5 minut a navíc při každé změně chodu
+    if (r !== run.r || run.seen - (run.sampled || 0) >= 295000) {
+      const s = { t: run.seen };
+      for (const k in run.values) if (['number', 'boolean'].includes(typeof run.values[k]) && k !== 'mode') s[k] = Number(run.values[k]);
+      if (typeof m === 'number') s.r = r;
+      await addSample(s);
+      run.sampled = run.seen;
+      run.r = r;
+    }
+  }
   await save('run', run);
   res.status(200).json({ ok: true });
 };
