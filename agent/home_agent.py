@@ -1,0 +1,51 @@
+"""Čte ecoNET300 v domácí síti a posílá data na Vercel. Jen standardní knihovna.
+python home_agent.py --test  vypíše hodnoty a nic neodešle."""
+import base64, json, sys, time, urllib.request
+from pathlib import Path
+
+CFG = json.loads((Path(__file__).parent / "config.json").read_text(encoding="utf-8-sig"))
+AUTH = "Basic " + base64.b64encode(f'{CFG["econet_user"]}:{CFG["econet_password"]}'.encode()).decode()
+KEYS = {"temp": "tempCO", "water": "tempCWU", "flue": "tempFlueGas", "outside": "tempExternalSensor",
+        "fuel": "fuelLevel", "fan": "fanWorks", "pump": "pumpCOWorks"}
+KEYS.update(CFG.get("keys", {}))
+
+def call(url, headers, body=None):
+    req = urllib.request.Request(url, data=body, headers=headers)
+    with urllib.request.urlopen(req, timeout=15) as r:
+        return json.load(r)
+
+def econet(path):
+    return call(CFG["econet_url"].rstrip("/") + "/econet/" + path, {"Authorization": AUTH})
+
+def read():
+    curr = econet("regParams")["curr"]
+    values = {}
+    for name, key in KEYS.items():
+        v = curr.get(key)
+        if isinstance(v, float):
+            v = round(v, 1)
+        if v is not None:
+            values[name] = v
+    # ze sysParams se posílají jen alarmy, jinak obsahuje hesla
+    alarms = econet("sysParams").get("alarms") or []
+    return curr, {"ok": True, "values": values, "alarms": alarms[:10]}
+
+if "--test" in sys.argv:
+    curr, data = read()
+    print(json.dumps(curr, indent=1, ensure_ascii=False))
+    print("\nOdesílalo by se:", json.dumps(data, ensure_ascii=False))
+    sys.exit()
+
+while True:
+    try:
+        try:
+            data = read()[1]
+        except Exception as e:
+            print("ecoNET:", e)
+            data = {"ok": False}
+        call(CFG["server"].rstrip("/") + "/api/ingest",
+             {"x-token": CFG["token"], "Content-Type": "application/json"}, json.dumps(data).encode())
+        print(time.strftime("%H:%M:%S"), "odesláno" if data["ok"] else "kotel nedostupný")
+    except Exception as e:
+        print("Server:", e)
+    time.sleep(CFG.get("interval", 30))

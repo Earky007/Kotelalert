@@ -1,0 +1,6 @@
+.vercel/
+.env*
+node_modules/
+config.json
+__pycache__/
+*.zip

@@ -1,13 +1,18 @@
 @echo off
-setlocal
+setlocal EnableDelayedExpansion
 cd /d "%~dp0.."
-where git >nul 2>nul || (echo CHYBA: Git neni nainstalovan. & pause & exit /b 1)
-git add .
-set /p MSG=Zprava commitu [Update Kotelalert]: 
-if "%MSG%"=="" set MSG=Update Kotelalert
+if not exist .git (echo Nejdriv spustte setup_repo.bat & pause & exit /b 1)
+git status --short
+set "MSG="
+set /p "MSG=Popis zmeny [Update]: "
+if not defined MSG set "MSG=Update"
+git add -A
 git diff --cached --quiet
-if errorlevel 1 git commit -m "%MSG%"
-git push -u origin main
-if errorlevel 1 (echo Push se nezdaril. Zkuste nejprve scripts\git_pull.bat. & pause & exit /b 1)
-echo Push dokoncen. Vercel po propojeni GitHubu spusti novy deployment.
+if errorlevel 1 (
+  git commit -m "!MSG!"
+  if errorlevel 1 (echo Commit selhal. Nastavte git config --global user.name a user.email & pause & exit /b 1)
+)
+git pull --rebase origin main || (echo Konflikt nebo chyba pri stahovani. Nic nebylo odeslano. & pause & exit /b 1)
+git push -u origin main || (echo Push selhal. Zkontrolujte prihlaseni k GitHubu. & pause & exit /b 1)
+echo Odeslano.
 pause

@@ -1,10 +1,22 @@
-// Vercel serverless demo endpoint. Replace with authenticated cloud API
-// when the home-side ecoNET agent and secure ingestion endpoint are implemented.
-module.exports = (req, res) => {
+const { load, save, DEF } = require('../lib/store');
+const { send } = require('../lib/alerts');
+
+module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
-  res.status(200).json({
-    demo: true, online: true, boilerTemp: 67, waterTemp: 58,
-    flueTemp: 94, burner: true, pump: true, fuel: 78,
-    alarms: [], updatedAt: new Date().toISOString()
-  });
+  const pass = process.env.APP_PASSWORD;
+  if (!pass || req.headers['x-password'] !== pass) return res.status(401).json({ error: 'heslo' });
+  const { cfg, run } = await load();
+  if (req.method === 'POST') {
+    const b = req.body || {};
+    if (b.settings) for (const k in DEF) {
+      const x = b.settings[k];
+      if (typeof x === typeof DEF[k]) cfg.settings[k] = x;
+    }
+    if (b.subscribe && String(b.subscribe.endpoint).startsWith('https://'))
+      cfg.subs = cfg.subs.filter(s => s.endpoint !== b.subscribe.endpoint).concat(b.subscribe).slice(-10);
+    if (b.settings || b.subscribe) await save('cfg', cfg);
+    if (b.test) await send(cfg, 'Test Kotelalert', 'Upozornění fungují.');
+  }
+  res.status(200).json({ values: run.values, seen: run.seen, alarms: run.alarms || [], history: run.history,
+    settings: cfg.settings, key: process.env.VAPID_PUBLIC });
 };

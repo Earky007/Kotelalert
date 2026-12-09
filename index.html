@@ -1,36 +1,26 @@
 <!doctype html>
 <html lang="cs">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#111827">
-  <meta name="description" content="Kotelalert – přehled a upozornění ke kotli">
-  <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="stylesheet" href="/style.css">
-  <title>Kotelalert</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#17323f">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/style.css">
+<title>Kotelalert</title>
 </head>
 <body>
-  <header><div><span class="flame">🔥</span><strong>KOTELALERT</strong></div><span id="connection" class="pill muted">Načítám…</span></header>
-  <main>
-    <section class="hero">
-      <div><p class="eyebrow">STAV SYSTÉMU</p><h1 id="status">Demo režim</h1><p id="updated">Čekám na data…</p></div>
-      <div class="bigtemp"><span id="boilerTemp">--</span><small>°C</small><label>TEPLOTA KOTLE</label></div>
-    </section>
-    <section class="grid">
-      <article><label>Teplota vody</label><strong id="waterTemp">-- °C</strong></article>
-      <article><label>Teplota spalin</label><strong id="flueTemp">-- °C</strong></article>
-      <article><label>Hořák</label><strong id="burner">--</strong></article>
-      <article><label>Čerpadlo</label><strong id="pump">--</strong></article>
-      <article><label>Palivo</label><strong id="fuel">--</strong></article>
-      <article><label>Aktivní alarmy</label><strong id="alarmCount">0</strong></article>
-    </section>
-    <section class="panel"><div class="panelhead"><h2>Aktivní alarmy</h2><span class="pill ok" id="alarmState">Bez alarmu</span></div><p id="alarms">Zatím nejsou dostupná skutečná data z regulátoru. Zobrazuje se ukázkový stav.</p></section>
-    <section class="panel"><h2>Nastavení upozornění</h2>
-      <div class="setting"><label for="highLimit">Upozornit při teplotě kotle nad (°C)</label><input id="highLimit" type="number" value="85" min="1" max="120"></div>
-      <div class="setting"><label for="offlineMins">Kotel offline po (min)</label><input id="offlineMins" type="number" value="2" min="1" max="120"></div>
-      <button id="save">Uložit nastavení</button><p class="hint" id="saved"></p>
-    </section>
-    <p class="footnote">Toto je nasazovací základ s demo daty. Není zatím připojen k ecoNET300 a sám o sobě neposílá push notifikace.</p>
-  </main>
-  <script src="/app.js"></script>
+<form id="login">
+  <h1>Kotelalert</h1>
+  <label>Heslo <input id="pass" type="password" autocomplete="current-password"></label>
+  <button>Přihlásit</button>
+</form>
+<main id="app" hidden>
+  <header id="head"><p id="state">Načítám…</p><p><span id="temp">--</span> °C</p><p id="updated"></p></header>
+  <dl id="values"></dl>
+  <h2>Aktivní alarmy</h2><ul id="alarms"></ul>
+  <h2>Upozornění</h2>
+  <button id="notify">Zapnout na tomto telefonu</button> <button id="test">Poslat test</button>
+  <form id="settings"></form>
+  <h2>Historie</h2><ul id="history"></ul>
+</main>
+<p id="msg" role="status"></p>
+<script src="/app.js"></script>
 </body></html>

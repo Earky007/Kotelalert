@@ -1,24 +1,34 @@
 # Kotelalert
 
-Webový základ připravený pro nasazení na Vercel. Rozhraní je responzivní a používá čisté HTML/CSS/JavaScript, takže nevyžaduje build.
+Vzdálený přehled kotle s ecoNET300: domácí program → Vercel → telefon (web push).
 
-## Důležité
-Aktuální `/api/status` vrací **demo data**. Projekt zatím nečte ecoNET300 a neodesílá skutečné push notifikace. Vercel Functions nejsou vhodné pro nepřetržité čtení lokálního zařízení v domácí síti. Pro skutečný provoz bude potřeba domácí agent, který naváže odchozí zabezpečené spojení na server/API. ecoNET300 nevystavujte přímo na internet.
+## První spuštění (Windows)
+1. Nainstalujte Git (git-scm.com).
+2. Spusťte `scripts\setup_repo.bat`.
+3. Spusťte `scripts\git_push.bat` (při prvním pushi se přihlaste k GitHubu).
 
-## Nasazení
-1. Rozbal ZIP.
-2. Otevřete složku a spusťte `scripts\\setup_repo.bat` (nebo použijte `scripts\\git_push.bat`, pokud už je repozitář naklonovaný).
-3. Na GitHubu vytvořte prázdný repozitář `Earky007/Kotelalert`, pokud ještě neexistuje.
-4. Ve Vercelu zvolte **Add New → Project → Import Git Repository**, vyberte `Earky007/Kotelalert`.
-5. Framework Preset: **Other**, Build Command nechte prázdný, Output Directory nastavte `.` (nebo prázdné dle nabídky), Deploy.
-6. Další změny odešlete přes `scripts\\git_push.bat`; Vercel je automaticky nasadí po pushi do propojené větve.
+## Skripty
+- `git_push.bat` – commit, stažení změn a odeslání
+- `git_pull.bat` – stažení změn
+- `git_status.bat` – stav a poslední commity
+- `vercel_deploy.bat` – ruční nasazení (nutné `npm i -g vercel` a `vercel login`)
 
-Alternativně spusťte `scripts\\vercel_deploy.bat` po instalaci Node.js a Vercel CLI (`npm i -g vercel`) a přihlášení (`vercel login`).
+## Vercel
+1. vercel.com → přihlásit přes GitHub.
+2. Add New → Project → import `Earky007/Kotelalert`.
+3. Framework Preset: Other, Build Command prázdný → Deploy.
 
-## BAT soubory
-- `setup_repo.bat` – inicializuje Git, nastaví origin a stáhne vzdálenou větev; při konfliktu nepřepisuje lokální práci.
-- `git_push.bat` – `git add`, commit a push.
-- `git_pull.bat` – stáhne změny přes `git pull --rebase`.
-- `vercel_deploy.bat` – ruční produkční deploy přes Vercel CLI.
+Každý další push do `main` se nasadí sám.
 
-Nikdy nevkládejte hesla, API tokeny ani přihlašovací údaje ecoNET do GitHubu.
+Do repozitáře nikdy nedávejte hesla ani tokeny.
+
+## Reálná data
+1. Vercel → Storage → přidat Upstash Redis a připojit k projektu.
+2. Spustit `npx web-push generate-vapid-keys`.
+3. Vercel → Settings → Environment Variables: `APP_PASSWORD` (dlouhé heslo do webu), `AGENT_TOKEN` (jiný dlouhý náhodný řetězec), `VAPID_PUBLIC`, `VAPID_PRIVATE`.
+4. `scripts\git_push.bat` (nebo Redeploy ve Vercelu).
+5. Na počítači doma (Python 3) spustit `scripts\start_agent.bat` a vyplnit `config.json`. Test bez odesílání: `scripts\start_agent.bat --test`.
+6. V telefonu otevřít web, přihlásit se, zapnout upozornění a poslat test.
+
+## Výpadek domácího internetu nebo počítače
+Na cron-job.org nastavit každých 5 minut `https://VAS-PROJEKT.vercel.app/api/ingest?key=AGENT_TOKEN`. Bez toho se o takovém výpadku nedozvíte.

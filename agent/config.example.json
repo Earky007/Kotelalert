@@ -1,0 +1,8 @@
+{
+  "econet_url": "http://192.168.1.50",
+  "econet_user": "admin",
+  "econet_password": "HESLO_K_ECONETU",
+  "server": "https://VAS-PROJEKT.vercel.app",
+  "token": "STEJNY_JAKO_AGENT_TOKEN",
+  "interval": 30
+}
