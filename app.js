@@ -75,24 +75,30 @@ var RUN = [['Nejede', '⏸️', '#8a979d'], ['Jede na pelety', '🌰', '#d9831f'
 function runChart() {
   $('run').textContent = '';
   if (graphs.indexOf('run') < 0) return;
-  var from = Date.now() - hours * 3600000, W = Math.max($('app').clientWidth - 20, 280), g = '', total = [0, 0, 0, 0];
-  var X = function (t) { return 18 + (t - from) / (hours * 3600000) * (W - 36); };
+  var span = hours * 3600000, from = Date.now() - span, bar = '', total = [0, 0, 0, 0], sum = 0;
   last.samples.forEach(function (s, i) {
     if (s.r == null) return;
     var next = last.samples[i + 1], end = Math.min(next ? next.t : Date.now(), s.t + 360000), start = Math.max(s.t, from);
     if (end <= start) return;
     total[s.r] += end - start;
-    g += '<rect x="' + X(start) + '" y="4" height="32" width="' + (X(end) - X(start) + .5) + '" fill="' + RUN[s.r][2] + '"/>';
+    sum += end - start;
+    bar += '<i title="' + RUN[s.r][0] + '" style="left:' + (start - from) / span * 100 + '%;width:' + (end - start) / span * 100 + '%;background:' + RUN[s.r][2] + '"></i>';
   });
-  for (var i = 0; i <= 4; i++) {
-    var t = from + i * hours * 900000;
-    g += '<text text-anchor="middle" x="' + X(t) + '" y="52">' + new Date(t).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' }) + '</text>';
+  var html = '<figure class="runcard"><figcaption>Chod kotle za ' + hours + ' h</figcaption><div class="bar">' + bar + '</div><p class="axis">' +
+    [0, 1, 2, 3, 4].map(function (n) {
+      return '<span>' + new Date(from + n * span / 4).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' }) + '</span>';
+    }).join('') + '</p>';
+  if (!sum) {
+    html += '<p>' + (last.values.mode == null ? 'Kotel zatím neposlal provozní režim. Na domácím Androidu stáhněte novou verzi (git pull) a spusťte program znovu.'
+      : 'V tomto období zatím nejsou data. První se objeví do několika minut.') + '</p>';
+  } else {
+    html += '<div class="stats">' + RUN.map(function (r, i) {
+      var min = Math.round(total[i] / 60000);
+      return '<div style="border-color:' + r[2] + '"><span>' + r[1] + ' ' + r[0] + '</span><b>' + Math.floor(min / 60) + ' h ' + min % 60 + ' min</b><small>' +
+        Math.round(100 * total[i] / sum) + ' %</small></div>';
+    }).join('') + '</div>';
   }
-  var legend = RUN.map(function (r, i) {
-    var min = Math.round(total[i] / 60000);
-    return '<span><b style="background:' + r[2] + '"></b>' + r[0] + ': ' + Math.floor(min / 60) + ' h ' + min % 60 + ' min</span>';
-  }).join('');
-  $('run').innerHTML = '<figure><svg class="run" viewBox="0 0 ' + W + ' 58">' + g + '</svg><p class="legend">' + legend + '</p></figure>';
+  $('run').innerHTML = html + '</figure>';
 }
 function render(d) {
   last = d; picker();
