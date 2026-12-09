@@ -3,7 +3,9 @@ var pass = localStorage.getItem('ka.pass') || '', key, filled = false;
 var fields = { alarm: 'Alarmy regulátoru', high: 'Vysoká teplota od (°C)', critical: 'Kritická teplota od (°C)', low: 'Nízká teplota do (°C)',
   fuel: 'Palivo pod (%)', offline: 'Nedostupný po (min)', repeat: 'Opakovat kritické po (min)', quiet: 'V noci jen kritické',
   supervision: 'Přechod do udržování', source: 'Změna paliva (pelety / dřevo)', start: 'Roztápění a provoz', stop: 'Zastavení a dohořívání' };
-var names = { state: 'Stav kotle', source: 'Topí na', water: 'Teplá voda (°C)', flue: 'Spaliny (°C)', outside: 'Venku (°C)', fuel: 'Palivo (%)', fan: 'Ventilátor', pump: 'Čerpadlo' };
+var tiles = [['state', '📟', 'Stav kotle'], ['source', '🪵', 'Topí na'], ['water', '🚿', 'Teplá voda', ' °C'], ['flue', '♨️', 'Spaliny', ' °C'],
+  ['temp', '🔥', 'Kotel', ' °C'], ['outside', '🌤️', 'Venku', ' °C'], ['feederTemp', '🌡️', 'Podavač', ' °C'], ['power', '⚡', 'Výkon', ' %'], ['fuel', '⛽', 'Palivo', ' %'],
+  ['fan', '🌀', 'Ventilátor'], ['feeder', '⚙️', 'Šnek'], ['lighter', '🔥', 'Zapalovač'], ['pump', '💧', 'Čerpadlo topení'], ['pumpWater', '🚰', 'Čerpadlo vody']];
 
 async function api(body) {
   var r = await fetch('/api/status', { method: body ? 'POST' : 'GET', cache: 'no-store',
@@ -15,7 +17,50 @@ function list(id, items, empty) {
   $(id).textContent = '';
   (items.length ? items : [empty]).forEach(function (t) { var li = document.createElement('li'); li.textContent = t; $(id).appendChild(li); });
 }
+function stored(k) { try { return JSON.parse(localStorage.getItem('ka.' + k)) || []; } catch (e) { return []; } }
+var hidden = stored('hidden'), graphs = stored('graphs'), hours = 24, last;
+function toggle(list, k, key) {
+  var i = list.indexOf(k);
+  if (i < 0) list.push(k); else list.splice(i, 1);
+  localStorage.setItem('ka.' + key, JSON.stringify(list));
+  render(last);
+}
+function picker() {
+  if ($('pick').children.length) return;
+  tiles.forEach(function (t) {
+    var l = document.createElement('label'), i = document.createElement('input');
+    i.type = 'checkbox'; i.checked = hidden.indexOf(t[0]) < 0;
+    i.onchange = function () { toggle(hidden, t[0], 'hidden'); };
+    l.append(i, ' ' + t[1] + ' ' + t[2]); $('pick').appendChild(l);
+  });
+}
+function charts() {
+  $('charts').textContent = '';
+  var from = Date.now() - hours * 3600000;
+  $('ranges').hidden = !graphs.length;
+  tiles.forEach(function (t) {
+    var k = t[0];
+    if (graphs.indexOf(k) < 0 || hidden.indexOf(k) >= 0) return;
+    var data = last.samples.filter(function (s) { return s.t >= from && s[k] != null; });
+    var box = document.createElement('figure'), head = document.createElement('figcaption');
+    $('charts').appendChild(box); box.appendChild(head);
+    head.textContent = t[2] + ': zatím nejsou data';
+    if (!data.length) return;
+    var v = data.map(function (s) { return s[k]; }), min = Math.min.apply(null, v), max = Math.max.apply(null, v), unit = t[3] || '';
+    var onOff = ['fan', 'feeder', 'lighter', 'pump', 'pumpWater'].indexOf(k) >= 0;
+    head.textContent = t[2] + (onOff ? ': běží ' + Math.round(100 * v.reduce(function (a, b) { return a + b; }) / v.length) + ' % vzorků'
+      : ': min ' + min + unit + ', max ' + max + unit + ', teď ' + v[v.length - 1] + unit) + ' (' + hours + ' h)';
+    var span = max - min || 1, path = '', prev = 0;
+    data.forEach(function (s) {
+      var x = ((s.t - from) / (hours * 3600000) * 300).toFixed(1), y = (75 - (s[k] - min) / span * 70).toFixed(1);
+      path += (s.t - prev > 720000 ? 'M' : 'L') + x + ' ' + y + 'h.1';
+      prev = s.t;
+    });
+    box.insertAdjacentHTML('beforeend', '<svg viewBox="-2 0 304 80"><path d="' + path + '"/></svg>');
+  });
+}
 function render(d) {
+  last = d; picker();
   $('login').hidden = true; $('app').hidden = false; key = d.key;
   var v = d.values; var old = !d.seen || Date.now() - d.seen > d.settings.offline * 60000;
   $('state').textContent = !d.seen ? 'Čekám na první data z domova' : old ? 'Kotel není dostupný' : 'Kotel online';
@@ -23,12 +68,23 @@ function render(d) {
   $('temp').textContent = v.temp == null ? '--' : v.temp;
   $('updated').textContent = d.seen ? 'Data z ' + new Date(d.seen).toLocaleString('cs-CZ') : '';
   $('values').textContent = '';
-  Object.keys(names).forEach(function (k) {
-    if (v[k] == null) return;
-    var row = document.createElement('div'), a = document.createElement('dt'), b = document.createElement('dd');
-    a.textContent = names[k]; b.textContent = typeof v[k] === 'boolean' ? (v[k] ? 'běží' : 'stojí') : v[k];
-    row.append(a, b); $('values').appendChild(row);
+  tiles.forEach(function (t) {
+    var x = v[t[0]];
+    if (x == null || hidden.indexOf(t[0]) >= 0) return;
+    var row = document.createElement('div'), icon = document.createElement('span'), a = document.createElement('dt'), b = document.createElement('dd');
+    icon.textContent = t[0] === 'source' ? (x.indexOf('dřevo') === 0 ? '🌲' : '🌰') : t[1];
+    a.textContent = t[2];
+    b.textContent = typeof x === 'boolean' ? (x ? 'běží' : 'stojí') : x + (t[3] || '');
+    if (x === true) row.className = 'on';
+    if (t[0] !== 'state' && t[0] !== 'source') {
+      row.tabIndex = 0; row.setAttribute('role', 'button'); a.textContent += ' 📈';
+      row.onclick = function () { toggle(graphs, t[0], 'graphs'); };
+      row.onkeydown = function (e) { if (e.key === 'Enter') row.onclick(); };
+      if (graphs.indexOf(t[0]) >= 0) row.className += ' chosen';
+    }
+    row.append(icon, a, b); $('values').appendChild(row);
   });
+  charts();
   list('alarms', d.alarms.map(function (a) { return 'Kód ' + a.code + ' od ' + a.fromDate; }), 'Žádný aktivní alarm');
   list('history', d.history.map(function (h) { return new Date(h.t).toLocaleString('cs-CZ') + ': ' + h.title + ', ' + h.body; }), 'Zatím nic');
   if (!filled) { filled = true; form(d.settings); }
@@ -53,6 +109,7 @@ $('settings').onsubmit = function (e) {
   Array.from($('settings').querySelectorAll('input')).forEach(function (i) { s[i.name] = i.type === 'checkbox' ? i.checked : Number(i.value); });
   refresh({ settings: s }, 'Nastavení uloženo.');
 };
+$('ranges').onclick = function (e) { if (e.target.dataset.h) { hours = Number(e.target.dataset.h); charts(); } };
 $('test').onclick = function () { refresh({ test: true }, 'Test odeslán.'); };
 $('notify').onclick = async function () {
   try {

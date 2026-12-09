@@ -1,4 +1,4 @@
-const { load, save, DEF } = require('../lib/store');
+const { load, save, DEF, samples } = require('../lib/store');
 const { send } = require('../lib/alerts');
 
 module.exports = async (req, res) => {
@@ -17,6 +17,6 @@ module.exports = async (req, res) => {
     if (b.settings || b.subscribe) await save('cfg', cfg);
     if (b.test) await send(cfg, 'Test Kotelalert', 'Upozornění fungují.');
   }
-  res.status(200).json({ values: run.values, seen: run.seen, alarms: run.alarms || [], history: run.history,
+  res.status(200).json({ values: run.values, seen: run.seen, alarms: run.alarms || [], history: run.history, samples: await samples(),
     settings: cfg.settings, key: process.env.VAPID_PUBLIC });
 };

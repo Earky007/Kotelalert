@@ -1,4 +1,4 @@
-const { load, save } = require('../lib/store');
+const { load, save, addSample } = require('../lib/store');
 const { send, evaluate } = require('../lib/alerts');
 
 // POST = data od domácího programu, GET ?key= = kontrola výpadku (cron)
@@ -18,6 +18,12 @@ module.exports = async (req, res) => {
       await send(cfg, 'Alarm regulátoru', body);
     }
     run.lastAlarm = latest;
+    if (run.seen - (run.sampled || 0) >= 295000) {
+      const s = { t: run.seen };
+      for (const k in run.values) if (['number', 'boolean'].includes(typeof run.values[k]) && k !== 'mode') s[k] = Number(run.values[k]);
+      await addSample(s);
+      run.sampled = run.seen;
+    }
     run.alarms = alarms.filter(a => !a.toDate);
   }
   await evaluate(cfg, run);
