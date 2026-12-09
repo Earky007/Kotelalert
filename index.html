@@ -14,13 +14,12 @@
   <button>Přihlásit</button>
 </form>
 <main id="app" hidden>
-  <header id="head"><p id="state">Načítám…</p><p><span id="temp">--</span> °C</p><p id="updated"></p><p id="live"></p></header>
-  <p id="now"></p>
-  <details id="runbox" open><summary>Graf chodu kotle</summary><div id="run"></div></details>
+  <header id="head"><p id="state">Načítám…</p><p><span id="temp">--</span> °C</p><button id="now" type="button"></button><p id="updated"></p><p id="live"></p></header>
   <details><summary>Vybrat dlaždice</summary><div id="pick"></div></details>
   <p>Klepnutím na dlaždici zobrazíte nebo skryjete její graf.</p>
   <dl id="values"></dl>
   <p id="ranges"><button data-h="1">1 hodina</button> <button data-h="6">6 hodin</button> <button data-h="24">24 hodin</button></p>
+  <div id="run"></div>
   <div id="charts"></div>
   <div class="cols">
     <section><h2>Aktivní alarmy</h2><ul id="alarms"></ul><h2>Historie</h2><ul id="history"></ul></section>

@@ -73,6 +73,8 @@ function charts() {
 }
 var RUN = [['Nejede', '⏸️', '#8a979d'], ['Jede na pelety', '🌰', '#d9831f'], ['Jede na dřevo', '🌲', '#2f8f4e'], ['Udržování', '♨️', '#4a78c2']];
 function runChart() {
+  $('run').textContent = '';
+  if (graphs.indexOf('run') < 0) return;
   var from = Date.now() - hours * 3600000, W = Math.max($('app').clientWidth - 20, 280), g = '', total = [0, 0, 0, 0];
   var X = function (t) { return 18 + (t - from) / (hours * 3600000) * (W - 36); };
   last.samples.forEach(function (s, i) {
@@ -91,10 +93,6 @@ function runChart() {
     return '<span><b style="background:' + r[2] + '"></b>' + r[0] + ': ' + Math.floor(min / 60) + ' h ' + min % 60 + ' min</span>';
   }).join('');
   $('run').innerHTML = '<figure><svg class="run" viewBox="0 0 ' + W + ' 58">' + g + '</svg><p class="legend">' + legend + '</p></figure>';
-  // aktuální stav z posledního vzorku
-  var s = last.samples[last.samples.length - 1];
-  var fresh = s && s.r != null && Date.now() - last.seen <= last.settings.offline * 60000;
-  $('now').textContent = fresh ? RUN[s.r][1] + ' ' + RUN[s.r][0] : '❔ Chod kotle není známý';
 }
 function render(d) {
   last = d; picker();
@@ -106,6 +104,13 @@ function render(d) {
   $('temp').textContent = v.temp == null ? '--' : v.temp;
   $('updated').textContent = d.seen ? 'Data z ' + new Date(d.seen).toLocaleString('cs-CZ') : '';
   $('values').textContent = '';
+  // dlaždice chodu kotle: aktuální stav z posledního vzorku
+  var s = d.samples[d.samples.length - 1];
+  var r = !old && s && s.r != null ? RUN[s.r] : null;
+  var open = graphs.indexOf('run') >= 0;
+  $('now').textContent = (r ? r[1] + ' ' + r[0] : '❔ Chod kotle není známý') + (open ? ' ✓ graf' : ' 📈');
+  $('now').className = open ? 'chosen' : '';
+  $('now').setAttribute('aria-pressed', open);
   tiles.forEach(function (t) {
     var x = v[t[0]];
     if (x == null || hidden.indexOf(t[0]) >= 0) return;
@@ -148,6 +153,7 @@ $('settings').onsubmit = function (e) {
   Array.from($('settings').querySelectorAll('input')).forEach(function (i) { s[i.name] = i.type === 'checkbox' ? i.checked : Number(i.value); });
   refresh({ settings: s }, 'Nastavení uloženo.');
 };
+$('now').onclick = function () { toggle(graphs, 'run', 'graphs'); };
 $('ranges').onclick = function (e) { if (e.target.dataset.h) { hours = Number(e.target.dataset.h); charts(); runChart(); } };
 $('test').onclick = function () { refresh({ test: true }, 'Test odeslán.'); };
 $('notify').onclick = async function () {
