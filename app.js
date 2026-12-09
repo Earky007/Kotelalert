@@ -72,22 +72,29 @@ function charts() {
   Array.from($('ranges').children).forEach(function (r) { r.className = Number(r.dataset.h) === hours ? 'active' : ''; });
 }
 var RUN = [['Nejede', '⏸️', '#8a979d'], ['Jede na pelety', '🌰', '#d9831f'], ['Jede na dřevo', '🌲', '#2f8f4e'], ['Udržování', '♨️', '#4a78c2']];
+function clock(t) { return new Date(t).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' }); }
 function runChart() {
+  var old = $('run').querySelector('.scroll');
+  var pos = old && old.scrollLeft < old.scrollWidth - old.clientWidth - 5 ? old.scrollLeft : null;
   $('run').textContent = '';
   if (graphs.indexOf('run') < 0) return;
-  var span = hours * 3600000, from = Date.now() - span, bar = '', total = [0, 0, 0, 0], sum = 0;
+  var span = hours * 3600000, from = Date.now() - span, bar = '', total = [0, 0, 0, 0], sum = 0, parts = [];
   last.samples.forEach(function (s, i) {
     if (s.r == null) return;
     var next = last.samples[i + 1], end = Math.min(next ? next.t : Date.now(), s.t + 360000), start = Math.max(s.t, from);
     if (end <= start) return;
     total[s.r] += end - start;
     sum += end - start;
+    var p = parts[parts.length - 1];
+    if (p && p.r === s.r && start - p.end < 60000) p.end = end; else parts.push({ r: s.r, start: start, end: end });
     bar += '<i title="' + RUN[s.r][0] + '" style="left:' + (start - from) / span * 100 + '%;width:' + (end - start) / span * 100 + '%;background:' + RUN[s.r][2] + '"></i>';
   });
-  var html = '<figure class="runcard"><figcaption>Chod kotle za ' + hours + ' h</figcaption><div class="bar">' + bar + '</div><p class="axis">' +
-    [0, 1, 2, 3, 4].map(function (n) {
-      return '<span>' + new Date(from + n * span / 4).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' }) + '</span>';
-    }).join('') + '</p>';
+  // značky na celé čtvrthodiny, 64 px na 15 minut
+  var step = 900000, width = hours * 4 * 64, ticks = '';
+  for (var t = Math.ceil(from / step) * step; t <= from + span; t += step)
+    ticks += '<span style="left:' + (t - from) / span * 100 + '%">' + clock(t) + '</span>';
+  var html = '<figure class="runcard"><figcaption>Chod kotle za ' + hours + ' h (posouvejte do stran)</figcaption><div class="scroll"><div style="width:' + width +
+    'px"><div class="bar">' + bar + '</div><div class="ticks">' + ticks + '</div></div></div>';
   if (!sum) {
     html += '<p>' + (last.values.mode == null ? 'Kotel zatím neposlal provozní režim. Na domácím Androidu stáhněte novou verzi (git pull) a spusťte program znovu.'
       : 'V tomto období zatím nejsou data. První se objeví do několika minut.') + '</p>';
@@ -98,7 +105,13 @@ function runChart() {
         Math.round(100 * total[i] / sum) + ' %</small></div>';
     }).join('') + '</div>';
   }
+  html += '<ul class="parts">' + parts.slice().reverse().map(function (p) {
+    return '<li><span>' + RUN[p.r][1] + ' ' + RUN[p.r][0] + '</span><b>' + clock(p.start) + ' – ' + clock(p.end) + '</b><small>' +
+      Math.max(1, Math.round((p.end - p.start) / 60000)) + ' min</small></li>';
+  }).join('') + '</ul>';
   $('run').innerHTML = html + '</figure>';
+  var box = $('run').querySelector('.scroll');
+  box.scrollLeft = pos === null ? box.scrollWidth : pos;
 }
 function render(d) {
   last = d; picker();
