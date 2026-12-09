@@ -7,23 +7,25 @@
 <title>Kotelalert</title>
 </head>
 <body>
+<button id="theme" type="button"></button>
 <form id="login">
   <h1>Kotelalert</h1>
   <label>Heslo <input id="pass" type="password" autocomplete="current-password"></label>
   <button>Přihlásit</button>
 </form>
 <main id="app" hidden>
-  <header id="head"><p id="state">Načítám…</p><p><span id="temp">--</span> °C</p><p id="updated"></p></header>
+  <header id="head"><p id="state">Načítám…</p><p><span id="temp">--</span> °C</p><p id="updated"></p><p id="live"></p></header>
   <details><summary>Vybrat dlaždice</summary><div id="pick"></div></details>
   <p>Klepnutím na dlaždici zobrazíte nebo skryjete její graf.</p>
   <dl id="values"></dl>
   <p id="ranges"><button data-h="1">1 hodina</button> <button data-h="6">6 hodin</button> <button data-h="24">24 hodin</button></p>
   <div id="charts"></div>
-  <h2>Aktivní alarmy</h2><ul id="alarms"></ul>
-  <h2>Historie</h2><ul id="history"></ul>
-  <h2>Nastavení upozornění</h2>
-  <button id="notify">Zapnout na tomto telefonu</button> <button id="test">Poslat test</button>
-  <form id="settings"></form>
+  <div class="cols">
+    <section><h2>Aktivní alarmy</h2><ul id="alarms"></ul><h2>Historie</h2><ul id="history"></ul></section>
+    <section><h2>Nastavení upozornění</h2>
+      <button id="notify">Zapnout na tomto zařízení</button> <button id="test">Poslat test</button>
+      <form id="settings"></form></section>
+  </div>
 </main>
 <p id="msg" role="status"></p>
 <script src="/app.js"></script>

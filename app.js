@@ -50,17 +50,31 @@ function charts() {
     var onOff = ['fan', 'feeder', 'lighter', 'pump', 'pumpWater'].indexOf(k) >= 0;
     head.textContent = t[2] + (onOff ? ': běží ' + Math.round(100 * v.reduce(function (a, b) { return a + b; }) / v.length) + ' % vzorků'
       : ': min ' + min + unit + ', max ' + max + unit + ', teď ' + v[v.length - 1] + unit) + ' (' + hours + ' h)';
-    var span = max - min || 1, path = '', prev = 0;
+    // osa Y vlevo, čas dole; u zapnuto/vypnuto je rozsah 0 až 1
+    var lo = onOff ? 0 : min, hi = onOff ? 1 : max === min ? min + 1 : max;
+    var W = Math.max(box.clientWidth - 20, 260), H = 170, L = 40, R = W - 18, B = H - 22, g = '', path = '', prev = 0;
+    var X = function (time) { return L + (time - from) / (hours * 3600000) * (R - L); };
+    var Y = function (val) { return B - (val - lo) / (hi - lo) * (B - 10); };
+    (onOff ? [0, 1] : [lo, (lo + hi) / 2, hi]).forEach(function (val) {
+      g += '<line x1="' + L + '" x2="' + R + '" y1="' + Y(val) + '" y2="' + Y(val) + '"/><text text-anchor="end" x="' + (L - 4) + '" y="' + (Y(val) + 4) + '">' +
+        (onOff ? (val ? 'běží' : 'stojí') : Math.round(val * 10) / 10) + '</text>';
+    });
+    for (var i = 0; i <= 4; i++) {
+      var time = from + i * hours * 900000, x = X(time);
+      g += '<line x1="' + x + '" x2="' + x + '" y1="10" y2="' + B + '"/><text text-anchor="middle" x="' + x + '" y="' + (H - 6) + '">' +
+        new Date(time).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' }) + '</text>';
+    }
     data.forEach(function (s) {
-      var x = ((s.t - from) / (hours * 3600000) * 300).toFixed(1), y = (75 - (s[k] - min) / span * 70).toFixed(1);
-      path += (s.t - prev > 720000 ? 'M' : 'L') + x + ' ' + y + 'h.1';
+      path += (s.t - prev > 720000 ? 'M' : 'L') + X(s.t).toFixed(1) + ' ' + Y(s[k]).toFixed(1) + 'h.1';
       prev = s.t;
     });
-    box.insertAdjacentHTML('beforeend', '<svg viewBox="-2 0 304 80"><path d="' + path + '"/></svg>');
+    box.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 ' + W + ' ' + H + '">' + g + '<path d="' + path + '"/></svg>');
   });
+  Array.from($('ranges').children).forEach(function (r) { r.className = Number(r.dataset.h) === hours ? 'active' : ''; });
 }
 function render(d) {
   last = d; picker();
+  $('live').textContent = '🔄 Obnoveno ' + new Date().toLocaleTimeString('cs-CZ');
   $('login').hidden = true; $('app').hidden = false; key = d.key;
   var v = d.values; var old = !d.seen || Date.now() - d.seen > d.settings.offline * 60000;
   $('state').textContent = !d.seen ? 'Čekám na první data z domova' : old ? 'Kotel není dostupný' : 'Kotel online';
@@ -121,5 +135,18 @@ $('notify').onclick = async function () {
   } catch (e) { say('Nepodařilo se zapnout: ' + e.message); }
 };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
-if (pass) refresh();
-setInterval(function () { if (pass) refresh(); }, 30000);
+var themes = ['auto', 'light', 'dark'], theme = localStorage.getItem('ka.theme') || 'auto';
+function applyTheme() {
+  if (theme === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', theme);
+  $('theme').textContent = { auto: '🌓 Podle systému', light: '☀️ Světlý', dark: '🌙 Tmavý' }[theme];
+}
+$('theme').onclick = function () { theme = themes[(themes.indexOf(theme) + 1) % 3]; localStorage.setItem('ka.theme', theme); applyTheme(); };
+applyTheme();
+
+// automatická aktualizace: každých 15 s, a hned po návratu na stránku
+function auto() { if (pass && !document.hidden) refresh(); }
+auto();
+setInterval(auto, 15000);
+document.addEventListener('visibilitychange', auto);
+window.addEventListener('online', auto);
+window.addEventListener('resize', function () { if (last) charts(); });
