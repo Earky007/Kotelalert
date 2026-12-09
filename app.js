@@ -93,8 +93,17 @@ function runChart() {
   var step = 900000, width = hours * 4 * 64, ticks = '';
   for (var t = Math.ceil(from / step) * step; t <= from + span; t += step)
     ticks += '<span style="left:' + (t - from) / span * 100 + '%">' + clock(t) + '</span>';
+  // značka v místě každé změny stavu; blízké se skládají pod sebe
+  var changes = '', rows = [-99, -99, -99];
+  parts.forEach(function (p, i) {
+    if (!i || parts[i - 1].r === p.r) return;
+    var x = (p.start - from) / span * width, row = 0;
+    while (row < 2 && x - rows[row] < 44) row++;
+    rows[row] = x;
+    changes += '<span style="left:' + (p.start - from) / span * 100 + '%;top:' + row * 1.4 + 'rem;background:' + RUN[p.r][2] + '">' + clock(p.start) + '</span>';
+  });
   var html = '<figure class="runcard"><figcaption>Chod kotle za ' + hours + ' h (posouvejte do stran)</figcaption><div class="scroll"><div style="width:' + width +
-    'px"><div class="bar">' + bar + '</div><div class="ticks">' + ticks + '</div></div></div>';
+    'px"><div class="bar">' + bar + '</div><div class="changes">' + changes + '</div><div class="ticks">' + ticks + '</div></div></div>';
   if (!sum) {
     html += '<p>' + (last.values.mode == null ? 'Kotel zatím neposlal provozní režim. Na domácím Androidu stáhněte novou verzi (git pull) a spusťte program znovu.'
       : 'V tomto období zatím nejsou data. První se objeví do několika minut.') + '</p>';
