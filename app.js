@@ -1,8 +1,9 @@
 var $ = function (id) { return document.getElementById(id); };
 var pass = localStorage.getItem('ka.pass') || '', key, filled = false;
 var fields = { alarm: 'Alarmy regulátoru', high: 'Vysoká teplota od (°C)', critical: 'Kritická teplota od (°C)', low: 'Nízká teplota do (°C)',
-  fuel: 'Palivo pod (%)', offline: 'Nedostupný po (min)', repeat: 'Opakovat kritické po (min)', quiet: 'V noci jen kritické' };
-var names = { water: 'Teplá voda (°C)', flue: 'Spaliny (°C)', outside: 'Venku (°C)', fuel: 'Palivo (%)', fan: 'Ventilátor', pump: 'Čerpadlo' };
+  fuel: 'Palivo pod (%)', offline: 'Nedostupný po (min)', repeat: 'Opakovat kritické po (min)', quiet: 'V noci jen kritické',
+  supervision: 'Přechod do udržování', source: 'Změna paliva (pelety / dřevo)', start: 'Roztápění a provoz', stop: 'Zastavení a dohořívání' };
+var names = { state: 'Stav kotle', source: 'Topí na', water: 'Teplá voda (°C)', flue: 'Spaliny (°C)', outside: 'Venku (°C)', fuel: 'Palivo (%)', fan: 'Ventilátor', pump: 'Čerpadlo' };
 
 async function api(body) {
   var r = await fetch('/api/status', { method: body ? 'POST' : 'GET', cache: 'no-store',
@@ -16,7 +17,7 @@ function list(id, items, empty) {
 }
 function render(d) {
   $('login').hidden = true; $('app').hidden = false; key = d.key;
-  var v = d.values, old = !d.seen || Date.now() - d.seen > d.settings.offline * 60000;
+  var v = d.values; var old = !d.seen || Date.now() - d.seen > d.settings.offline * 60000;
   $('state').textContent = !d.seen ? 'Čekám na první data z domova' : old ? 'Kotel není dostupný' : 'Kotel online';
   $('head').className = old || d.alarms.length ? 'bad' : '';
   $('temp').textContent = v.temp == null ? '--' : v.temp;

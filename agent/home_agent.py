@@ -6,7 +6,7 @@ from pathlib import Path
 CFG = json.loads((Path(__file__).parent / "config.json").read_text(encoding="utf-8-sig"))
 AUTH = "Basic " + base64.b64encode(f'{CFG["econet_user"]}:{CFG["econet_password"]}'.encode()).decode()
 KEYS = {"temp": "tempCO", "water": "tempCWU", "flue": "tempFlueGas", "outside": "tempExternalSensor",
-        "fuel": "fuelLevel", "fan": "fanWorks", "pump": "pumpCOWorks"}
+        "fuel": "fuelLevel", "fan": "fanWorks", "pump": "pumpCOWorks", "mode": "mode"}
 KEYS.update(CFG.get("keys", {}))
 
 def call(url, headers, body=None):
