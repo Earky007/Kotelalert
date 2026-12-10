@@ -234,6 +234,7 @@ function render(d) {
     var x = v[t[0]];
     if (hidden.indexOf(t[0]) >= 0 || (t[0] === 'power' && v.powerKW != null)) return;
     var row = document.createElement('div'), icon = document.createElement('span'), a = document.createElement('dt'), b = document.createElement('dd');
+    row.dataset.k = t[0];
     if (x == null) {
       // regulátor hodnotu neposlal: dlaždice zůstane, jen je označená a bez grafu
       row.className = 'nodata'; row.title = 'Regulátor tuto hodnotu zatím neposlal';
