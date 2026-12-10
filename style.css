@@ -53,3 +53,5 @@ header #now.chosen{border-color:#fff}
 .parts small{width:4rem;text-align:right}
 .changes{position:relative;height:4.4rem;margin-top:4px}
 .changes span{position:absolute;transform:translateX(-50%);color:#fff;border-radius:5px;padding:0 .3rem;font-size:.75rem;font-weight:700}
+.slide{display:block;padding:.4rem 0}
+.slide input{display:block;width:100%;box-sizing:border-box}
