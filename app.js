@@ -216,6 +216,7 @@ function render(d) {
   }
   picker();
   $('live').textContent = '🔄 Obnoveno ' + new Date().toLocaleTimeString('cs-CZ');
+  if (d.sampleError) say('Aktuální data jsou dostupná, ale historie grafů se právě nepodařila načíst.'); 
   $('login').hidden = true; $('app').hidden = false; key = d.key;
   var v = d.values; var old = !d.seen || Date.now() - d.seen > (d.settings.offline || 3) * 60000;
   $('state').textContent = !d.seen ? 'Čekám na první data z domova' : old ? 'Kotel není dostupný' : 'Kotel online';

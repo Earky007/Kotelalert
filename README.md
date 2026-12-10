@@ -32,3 +32,9 @@ Do repozitáře nikdy nedávejte hesla ani tokeny.
 
 ## Výpadek domácího internetu nebo počítače
 Na cron-job.org nastavit každých 5 minut `https://VAS-PROJEKT.vercel.app/api/ingest?key=AGENT_TOKEN`. Bez toho se o takovém výpadku nedozvíte.
+
+## Oprava registrace dat na webu
+- Aktuální hodnoty se uloží do `ka:run` i v případě, že se nepodaří načíst/uložit historii grafu.
+- Chyba historie grafu už neshodí celý `/api/status`; web může dál zobrazovat aktuální data.
+- Pokud ukládání vzorku selže, další odeslání Androidu se o jeho uložení pokusí znovu.
+- Původní ukládání vzorků po 5 minutách a při změně chodu kotle nebo čerpadel zůstává.

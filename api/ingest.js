@@ -27,15 +27,29 @@ module.exports = async (req, res) => {
     const pumpChanged = run.pp !== undefined && pp !== run.pp;
     run.pp = pp;
     // vzorek každých 5 minut a navíc při každé změně chodu nebo čerpadel
-    if (r !== run.r || pumpChanged || run.seen - (run.sampled || 0) >= 295000) {
-      const s = { t: run.seen };
-      for (const k in run.values) if (['number', 'boolean'].includes(typeof run.values[k]) && k !== 'mode') s[k] = Number(run.values[k]);
-      if (typeof m === 'number') s.r = r;
-      await addSample(s);
-      run.sampled = run.seen;
-      run.r = r;
+    // Nejdřív uložíme aktuální stav. Když by selhalo historické ukládání,
+    // web pořád uvidí aktuální hodnoty a další odeslání se pokusí vzorek uložit znovu.
+    const needSample = r !== run.r || pumpChanged || run.seen - (run.sampled || 0) >= 295000;
+    if (typeof m === 'number') run.r = r;
+    await save('run', run);
+
+    if (needSample) {
+      const sample = { t: run.seen };
+      for (const k in run.values) {
+        if (['number', 'boolean'].includes(typeof run.values[k]) && k !== 'mode') sample[k] = Number(run.values[k]);
+      }
+      if (typeof m === 'number') sample.r = r;
+      try {
+        await addSample(sample);
+        run.sampled = run.seen;
+        await save('run', run);
+      } catch (e) {
+        console.error('Uložení vzorku selhalo:', e);
+        // run.sampled zůstane starý, takže další kolo zkusí vzorek uložit znovu.
+      }
     }
+  } else {
+    await save('run', run);
   }
-  await save('run', run);
   res.status(200).json({ ok: true });
 };

@@ -40,7 +40,21 @@ module.exports = async (req, res) => {
     await send(dev.sub, 'Test Kotelalert' + (PROFILES[id] ? ' · ' + PROFILES[id] : ''), 'Upozornění fungují.');
   }
   const mine = (run.dev || {})[id];
+  let historySamples = null;
+  let sampleError = false;
+  if ((req.query || {}).samples !== '0') {
+    try {
+      historySamples = await samples();
+    } catch (e) {
+      // Historie grafu nesmí shodit celý web. Aktuální hodnoty se zobrazí i
+      // když je Redis seznam vzorků dočasně nedostupný nebo poškozený.
+      console.error('Načtení vzorků selhalo:', e);
+      historySamples = [];
+      sampleError = true;
+    }
+  }
   res.status(200).json({ values: run.values, seen: run.seen, alarms: run.alarms || [], history: mine ? mine.history : [],
-    samples: (req.query || {}).samples === '0' ? null : await samples(),
+    samples: historySamples,
+    sampleError,
     settings: Object.assign({}, cfg.settings, dev.settings), order: dev.order || cfg.order || [], notify: !!dev.sub, key: process.env.VAPID_PUBLIC });
 };
