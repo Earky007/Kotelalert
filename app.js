@@ -6,7 +6,7 @@ var pass = localStorage.getItem('ka.pass') || '', key, filled = false;
 var fields = { alarm: 'Alarmy regulátoru', high: 'Vysoká teplota od (°C)', critical: 'Kritická teplota od (°C)', low: 'Nízká teplota do (°C)',
   fuel: 'Palivo pod (%)', offline: 'Nedostupný po (min)', repeat: 'Opakovat kritické po (min)', quiet: 'V noci jen kritické',
   supervision: 'Přechod do udržování', source: 'Změna paliva (pelety / dřevo)', start: 'Roztápění a provoz', stop: 'Zastavení a dohořívání' };
-var tiles = [['powerKW', '⚡', 'Výkon', ' kW'], ['state', '📟', 'Stav kotle'], ['source', '🪵', 'Topí na'], ['water', '🚿', 'Teplá voda', ' °C'], ['flue', '♨️', 'Spaliny', ' °C'],
+var tiles = [['powerKW', '⚡', 'Výkon', ' kW'], ['fuelFlow', '🍂', 'Spotřeba', ' kg/h'], ['fanPower', '💨', 'Výkon ventilátoru', ' %'], ['flame', '🔆', 'Plamen', ' %'], ['setTemp', '🎯', 'Nastavená teplota', ' °C'], ['returnTemp', '↩️', 'Zpátečka', ' °C'], ['state', '📟', 'Stav kotle'], ['source', '🪵', 'Topí na'], ['water', '🚿', 'Teplá voda', ' °C'], ['flue', '♨️', 'Spaliny', ' °C'],
   ['temp', '🔥', 'Kotel', ' °C'], ['outside', '🌤️', 'Venku', ' °C'], ['feederTemp', '🌡️', 'Podavač', ' °C'], ['power', '⚡', 'Výkon', ' %'], ['fuel', '⛽', 'Palivo', ' %'],
   ['fan', '🌀', 'Ventilátor'], ['feeder', '⚙️', 'Šnek'], ['lighter', '🔥', 'Zapalovač'], ['pump', '💧', 'Čerpadlo topení'], ['pumpWater', '🚰', 'Čerpadlo vody']];
 
@@ -178,8 +178,15 @@ function render(d) {
   $('now').setAttribute('aria-pressed', open);
   tiles.forEach(function (t) {
     var x = v[t[0]];
-    if (x == null || hidden.indexOf(t[0]) >= 0 || (t[0] === 'power' && v.powerKW != null)) return;
+    if (hidden.indexOf(t[0]) >= 0 || (t[0] === 'power' && v.powerKW != null)) return;
     var row = document.createElement('div'), icon = document.createElement('span'), a = document.createElement('dt'), b = document.createElement('dd');
+    if (x == null) {
+      // regulátor hodnotu neposlal: dlaždice zůstane, jen je označená a bez grafu
+      row.className = 'nodata'; row.title = 'Regulátor tuto hodnotu zatím neposlal';
+      icon.textContent = t[1]; a.textContent = t[2]; b.textContent = 'bez dat';
+      row.append(icon, a, b); $('values').appendChild(row);
+      return;
+    }
     icon.textContent = t[0] === 'source' ? (x.indexOf('dřevo') === 0 ? '🌲' : '🌰') : t[1];
     a.textContent = t[2];
     b.textContent = typeof x === 'boolean' ? (x ? 'běží' : 'stojí') : x + (t[3] || '');

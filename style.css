@@ -12,6 +12,8 @@ header p{margin:0}
 #values{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.5rem,1fr));grid-gap:.5rem;padding:0}
 #values div{position:relative;background:var(--card);border-radius:12px;padding:.6rem;text-align:center;border:1px solid transparent;cursor:pointer}
 #values div.on{border-color:var(--grid)}
+#values div.nodata{opacity:.5;border:1px dashed var(--grid);cursor:default}
+#values div.nodata dd{font-size:.85rem;font-style:italic}
 #values div.chosen{border-color:var(--hot)}
 #values span{display:block;font-size:2rem}
 dd{margin:0;font-weight:700}
