@@ -37,7 +37,7 @@ function picker() {
   });
 }
 // zobrazené období: buď posledních N hodin, nebo vlastní od–do
-var custom = null, step = 900000, DAY = 86400000, STEPS = [5, 15, 30, 60];
+var custom = null, step = 0, DAY = 86400000, STEPS = [0, 5, 15, 30, 60];
 function period() {
   Array.from($('ranges').children).forEach(function (r) { r.className = !custom && Number(r.dataset.h) === hours ? 'active' : ''; });
   var now = Date.now(), p = custom || { from: now - hours * 3600000, to: now };
@@ -51,6 +51,7 @@ function period() {
 function redraw() {
   if (last) { charts(); runChart(); }
 }
+var scrolls = {};
 function charts() {
   $('charts').textContent = '';
   var w = period(), from = w.from;
@@ -68,15 +69,19 @@ function charts() {
       : ': min ' + min + unit + ', max ' + max + unit + ', teď ' + v[v.length - 1] + unit) + ' (' + w.label + ')';
     // osa Y vlevo, čas dole; u zapnuto/vypnuto je rozsah 0 až 1
     var lo = onOff ? 0 : min, hi = onOff ? 1 : max === min ? min + 1 : max;
-    var W = Math.max(box.clientWidth - 20, 260), H = 170, L = 40, R = W - 18, B = H - 22, g = '', path = '', prev = 0;
+    // při zvoleném kroku je graf širší, přes celý řádek a posouvá se do stran
+    if (step) box.style.gridColumn = '1 / -1';
+    var W = Math.max(box.clientWidth - 20, 260, step ? w.span / step * 64 : 0), H = 170, L = 40, R = W - 40, B = H - 22, g = '', path = '', prev = 0;
     var X = function (time) { return L + (time - from) / w.span * (R - L); };
     var Y = function (val) { return B - (val - lo) / (hi - lo) * (B - 10); };
     (onOff ? [0, 1] : [lo, (lo + hi) / 2, hi]).forEach(function (val) {
       g += '<line x1="' + L + '" x2="' + R + '" y1="' + Y(val) + '" y2="' + Y(val) + '"/><text text-anchor="end" x="' + (L - 4) + '" y="' + (Y(val) + 4) + '">' +
+        (onOff ? (val ? 'běží' : 'stojí') : Math.round(val * 10) / 10) + '</text><text x="' + (R + 4) + '" y="' + (Y(val) + 4) + '">' +
         (onOff ? (val ? 'běží' : 'stojí') : Math.round(val * 10) / 10) + '</text>';
     });
-    for (var i = 0; i <= 4; i++) {
-      var time = from + i * w.span / 4, x = X(time);
+    var every = step || w.span / 4;
+    for (var time = step ? Math.ceil(from / step) * step : from; time <= w.to; time += every) {
+      var x = X(time);
       g += '<line x1="' + x + '" x2="' + x + '" y1="10" y2="' + B + '"/><text text-anchor="middle" x="' + x + '" y="' + (H - 6) + '">' +
         new Date(time).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' }) + '</text>';
     }
@@ -84,7 +89,12 @@ function charts() {
       path += (s.t - prev > 720000 ? 'M' : 'L') + X(s.t).toFixed(1) + ' ' + Y(s[k]).toFixed(1) + 'h.1';
       prev = s.t;
     });
-    box.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 ' + W + ' ' + H + '">' + g + '<path d="' + path + '"/></svg>');
+    box.insertAdjacentHTML('beforeend', '<div class="scroll"><svg style="width:' + W + 'px" viewBox="0 0 ' + W + ' ' + H + '">' + g + '<path d="' + path + '"/></svg></div>');
+    var sc = box.querySelector('.scroll');
+    sc.style.padding = '0';
+    sc.firstChild.style.padding = '0';
+    sc.scrollLeft = scrolls[k] == null ? sc.scrollWidth : scrolls[k];
+    sc.onscroll = function () { scrolls[k] = sc.scrollLeft < sc.scrollWidth - sc.clientWidth - 5 ? sc.scrollLeft : null; };
   });
 }
 var RUN = [['Nejede', '⏸️', '#8a979d'], ['Jede na pelety', '🌰', '#d9831f'], ['Jede na dřevo', '🌲', '#2f8f4e'], ['Udržování', '♨️', '#4a78c2']];
@@ -106,8 +116,8 @@ function runChart() {
     bar += '<i title="' + RUN[s.r][0] + '" style="left:' + (start - from) / span * 100 + '%;width:' + (end - start) / span * 100 + '%;background:' + RUN[s.r][2] + '"></i>';
   });
   // značky na celé čtvrthodiny, 64 px na 15 minut
-  var width = Math.max(span / step * 64, 300), ticks = '';
-  for (var t = Math.ceil(from / step) * step; t <= from + span; t += step)
+  var every = step || 900000, width = Math.max(span / every * 64, 300), ticks = '';
+  for (var t = Math.ceil(from / every) * every; t <= from + span; t += every)
     ticks += '<span style="left:' + (t - from) / span * 100 + '%">' + clock(t) + '</span>';
   // značka v místě každé změny stavu; blízké se skládají pod sebe
   var changes = '', rows = [-99, -99, -99];
@@ -208,7 +218,7 @@ $('now').onclick = function () { toggle(graphs, 'run', 'graphs'); };
     redraw();
   };
 });
-$('step').oninput = function () { var m = STEPS[Number($('step').value)]; step = m * 60000; $('stepText').textContent = m + ' min'; redraw(); };
+$('step').oninput = function () { var m = STEPS[Number($('step').value)]; step = m * 60000; $('stepText').textContent = m ? m + ' min' : 'automaticky'; redraw(); };
 $('ranges').onclick = function (e) { if (e.target.dataset.h) { hours = Number(e.target.dataset.h); custom = null; redraw(); } };
 $('test').onclick = function () { refresh({ test: true }, 'Test odeslán.'); };
 $('notify').onclick = async function () {
