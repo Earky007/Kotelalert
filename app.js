@@ -1,7 +1,17 @@
 var $ = function (id) { return document.getElementById(id); };
-// označení tohoto telefonu, podle něj server drží jeho nastavení
-var device = localStorage.getItem('ka.device');
-if (!device) { device = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10); localStorage.setItem('ka.device', device); }
+// profily: každý má na serveru vlastní nastavení, upozornění a pořadí, v prohlížeči vlastní výběr dlaždic a vzhled
+var PROFILES = [['jirka', 'Jirka'], ['renata', 'Renáta'], ['jirka-jr', 'Jirka jr.'], ['tablet', 'Tablet']];
+var profile = localStorage.getItem('ka.profile');
+if (!PROFILES.some(function (p) { return p[0] === profile; })) profile = null;
+var device = profile && 'profil-' + profile, P = 'ka.' + profile + '.';
+// dosavadní nastavení z tohoto zařízení převezme první zvolený profil
+if (profile && !localStorage.getItem('ka.migrated')) {
+  ['hidden', 'graphs', 'order', 'theme', 'eco', 'schema'].forEach(function (k) {
+    var v = localStorage.getItem('ka.' + k);
+    if (v != null && localStorage.getItem(P + k) == null) localStorage.setItem(P + k, v);
+  });
+  localStorage.setItem('ka.migrated', '1');
+}
 var pass = localStorage.getItem('ka.pass') || '', key, filled = false;
 var fields = { alarm: 'Alarmy regulátoru', high: 'Vysoká teplota od (°C)', critical: 'Kritická teplota od (°C)', low: 'Nízká teplota do (°C)',
   fuel: 'Palivo pod (%)', offline: 'Nedostupný po (min)', repeat: 'Opakovat kritické po (min)', quiet: 'V noci jen kritické',
@@ -22,8 +32,8 @@ function list(id, items, empty) {
   $(id).textContent = '';
   (items.length ? items : [empty]).forEach(function (t) { var li = document.createElement('li'); li.textContent = t; $(id).appendChild(li); });
 }
-function stored(k) { try { return JSON.parse(localStorage.getItem('ka.' + k)) || []; } catch (e) { return []; } }
-var hidden = stored('hidden'), graphs = stored('graphs'), order = stored('order'), hours = 24, last;
+function stored(k) { try { return JSON.parse(localStorage.getItem(P + k)) || []; } catch (e) { return []; } }
+var hidden = stored('hidden'), graphs = stored('graphs'), order = stored('order'), hours = 24, last, dragging = false, orderAt = 0, orderSynced = false;
 // pořadí dlaždic a grafů, každý telefon má vlastní; neuvedené dlaždice jdou na konec v původním pořadí
 function ordered() {
   return tiles.slice().sort(function (a, b) {
@@ -38,7 +48,7 @@ function place(row, k, icon, a, b) {
 function toggle(list, k, key) {
   var i = list.indexOf(k);
   if (i < 0) list.push(k); else list.splice(i, 1);
-  localStorage.setItem('ka.' + key, JSON.stringify(list));
+  localStorage.setItem(P + key, JSON.stringify(list));
   render(last);
 }
 function picker() {
@@ -53,7 +63,7 @@ function picker() {
     // přetahování úchytem, funguje myší i prstem; události se poslouchají na celém dokumentu,
     // protože přesunutí prvku v DOM by zachycení ukazatele na úchytu zrušilo
     h.onpointerdown = function (e) {
-      e.preventDefault(); r.classList.add('drag');
+      e.preventDefault(); r.classList.add('drag'); dragging = true;
       var move = function (ev) {
         if (ev.clientY < 70) window.scrollBy(0, -12); else if (ev.clientY > window.innerHeight - 70) window.scrollBy(0, 12);
         var el = document.elementFromPoint(ev.clientX, ev.clientY), over = el && el.closest && el.closest('.prow');
@@ -65,8 +75,10 @@ function picker() {
         document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', done); document.removeEventListener('pointercancel', done);
         r.classList.remove('drag');
         order = Array.from($('pick').children).map(function (x) { return x.dataset.k; });
-        localStorage.setItem('ka.order', JSON.stringify(order));
+        localStorage.setItem(P + 'order', JSON.stringify(order));
+        dragging = false; orderAt = Date.now();
         if (last) render(last);
+        refresh({ order: order });
       };
       document.addEventListener('pointermove', move); document.addEventListener('pointerup', done); document.addEventListener('pointercancel', done);
     };
@@ -186,7 +198,16 @@ function runChart() {
 }
 function render(d) {
   if (d.samples) samplesAt = Date.now(); else d.samples = last.samples;
-  last = d; picker();
+  last = d;
+  var who = (PROFILES.filter(function (p) { return p[0] === profile; })[0] || [])[1];
+  $('notifyState').textContent = d.notify ? 'Oznámení pro profil ' + who + ' jsou zapnutá (na zařízení, kde je naposledy zapnul tento profil).' : 'Oznámení pro profil ' + who + ' zatím nejsou zapnutá.';
+  if (Array.isArray(d.order) && !dragging) {
+    if (!orderSynced && !d.order.length && order.length) { orderSynced = true; refresh({ order: order }); }  // pořadí z tohoto telefonu se poprvé nahraje na server
+    else if (Date.now() - orderAt > 15000 && JSON.stringify(d.order) !== JSON.stringify(order)) {
+      orderSynced = true; order = d.order; localStorage.setItem(P + 'order', JSON.stringify(order)); $('pick').textContent = '';
+    } else orderSynced = true;
+  }
+  picker();
   $('live').textContent = '🔄 Obnoveno ' + new Date().toLocaleTimeString('cs-CZ');
   $('login').hidden = true; $('app').hidden = false; key = d.key;
   var v = d.values; var old = !d.seen || Date.now() - d.seen > (d.settings.offline || 3) * 60000;
@@ -281,19 +302,19 @@ $('notify').onclick = async function () {
   } catch (e) { say('Nepodařilo se zapnout: ' + e.message); }
 };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
-var themes = ['auto', 'light', 'dark'], theme = localStorage.getItem('ka.theme') || 'auto';
+var themes = ['auto', 'light', 'dark'], theme = localStorage.getItem(P + 'theme') || 'auto';
 function applyTheme() {
   if (theme === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', theme);
   $('theme').textContent = { auto: '🌓 Podle systému', light: '☀️ Světlý', dark: '🌙 Tmavý' }[theme];
 }
-$('theme').onclick = function () { theme = themes[(themes.indexOf(theme) + 1) % 3]; localStorage.setItem('ka.theme', theme); applyTheme(); };
+$('theme').onclick = function () { theme = themes[(themes.indexOf(theme) + 1) % 3]; localStorage.setItem(P + 'theme', theme); applyTheme(); };
 applyTheme();
 
 // automatická aktualizace: každých 15 s, a hned po návratu na stránku
-var eco = localStorage.getItem('ka.eco') === '1', samplesAt = 0, autoAt = 0;
+var eco = localStorage.getItem(P + 'eco') === '1', samplesAt = 0, autoAt = 0;
 $('eco').checked = eco;
-$('eco').onchange = function () { eco = $('eco').checked; localStorage.setItem('ka.eco', eco ? '1' : '0'); auto(); };
-function auto() { if (pass && !document.hidden) { autoAt = Date.now(); refresh(); } }
+$('eco').onchange = function () { eco = $('eco').checked; localStorage.setItem(P + 'eco', eco ? '1' : '0'); auto(); };
+function auto() { if (profile && pass && !document.hidden) { autoAt = Date.now(); refresh(); } }
 auto();
 setInterval(function () { if (!eco || Date.now() - autoAt >= 59000) auto(); }, 15000);
 document.addEventListener('visibilitychange', auto);
@@ -306,13 +327,13 @@ $('install').onclick = function () { if (prompt_) prompt_.prompt(); prompt_ = nu
 window.addEventListener('appinstalled', function () { $('install').hidden = true; });
 
 // už přihlášený telefon se po aktualizaci spáruje se svým nastavením sám
-if (pass && 'serviceWorker' in navigator && window.PushManager) navigator.serviceWorker.ready
+if (profile && pass && 'serviceWorker' in navigator && window.PushManager) navigator.serviceWorker.ready
   .then(function (reg) { return reg.pushManager.getSubscription(); })
   .then(function (sub) { if (sub) refresh({ subscribe: sub.toJSON() }); });
 
 // schéma jde skrýt, telefon si to pamatuje
-$('schema').open = localStorage.getItem('ka.schema') !== '0';
-$('schema').addEventListener('toggle', function () { localStorage.setItem('ka.schema', $('schema').open ? '1' : '0'); });
+$('schema').open = localStorage.getItem(P + 'schema') !== '0';
+$('schema').addEventListener('toggle', function () { localStorage.setItem(P + 'schema', $('schema').open ? '1' : '0'); });
 
 // ruční obnovení: stáhne ze serveru hodnoty i data pro grafy
 $('reload').onclick = function () {
@@ -323,4 +344,16 @@ $('reload').onclick = function () {
 };
 
 
-$('resetOrder').onclick = function () { order = []; localStorage.removeItem('ka.order'); $('pick').textContent = ''; if (last) render(last); };
+$('resetOrder').onclick = function () { order = []; localStorage.removeItem(P + 'order'); orderAt = Date.now(); $('pick').textContent = ''; if (last) render(last); refresh({ order: [] }); };
+
+// výběr a přepnutí profilu
+function chooseProfile(id) { localStorage.setItem('ka.profile', id); location.reload(); }
+PROFILES.forEach(function (p) {
+  var b = document.createElement('button'); b.type = 'button'; b.textContent = p[1]; b.onclick = function () { chooseProfile(p[0]); };
+  $('profileButtons').appendChild(b);
+  var o = document.createElement('option'); o.value = p[0]; o.textContent = '👤 ' + p[1]; $('profile').appendChild(o);
+});
+$('profile').value = profile || '';
+$('profile').style.display = profile ? '' : 'none';
+$('profile').onchange = function () { chooseProfile($('profile').value); };
+if (!profile) { $('login').hidden = true; $('profiles').hidden = false; }

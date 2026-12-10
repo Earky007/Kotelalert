@@ -69,3 +69,8 @@ header #now.chosen{border-color:#fff}
 .prow{display:flex;align-items:center;gap:.15rem;padding:.2rem .5rem .2rem .1rem;background:var(--card);border-radius:8px;white-space:nowrap}
 .grip{cursor:grab;font-size:1.5rem;line-height:1;padding:.2rem .5rem;touch-action:none;user-select:none}
 .prow.drag{outline:2px solid var(--hot);opacity:.85}
+
+#profile{display:block;margin-left:auto;background:var(--card);color:var(--fg);border:1px solid var(--grid);border-radius:8px;padding:.4rem}
+#profiles{text-align:center;margin-top:3rem}
+#profileButtons{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;max-width:20rem;margin:1rem auto}
+#profileButtons button{padding:1rem;font-size:1.1rem}
