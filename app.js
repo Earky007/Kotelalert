@@ -105,10 +105,11 @@ function charts() {
   var w = period(), from = w.from;
   ordered().forEach(function (t) {
     var k = t[0];
-    if (graphs.indexOf(k) < 0 || hidden.indexOf(k) >= 0) return;
+    if (graphs.indexOf(k) < 0 || (hidden.indexOf(k) >= 0 && !($('econetOn').checked && CARDS.some(function (c) { return c.slice(1).some(function (r) { return r[1] === k; }); })))) return;
+    
     var data = last.samples.filter(function (s) { return s.t >= from && s.t <= w.to && s[k] != null; });
     var box = document.createElement('figure'), head = document.createElement('figcaption');
-    $('charts').appendChild(box); box.appendChild(head);
+    box.dataset.k = k; $('charts').appendChild(box); box.appendChild(head);
     head.textContent = t[2] + ': zatím nejsou data';
     if (!data.length) return;
     var v = data.map(function (s) { return s[k]; }), min = Math.min.apply(null, v), max = Math.max.apply(null, v), unit = t[3] || '';
@@ -380,10 +381,15 @@ function econet(v) {
       if (r[3]) num.append(el('small', '', r[3]));
       if (r[0]) line.append(el('span', '', r[0]));
       line.append(num); card.append(line);
+      if (r[1] !== 'state') card.append(spark(r[1], r[2]));
       if (x != null && r[1] !== 'state' && tiles.some(function (t) { return t[0] === r[1]; })) {
         line.tabIndex = 0; line.setAttribute('role', 'button'); line.style.cursor = 'pointer';
         if (graphs.indexOf(r[1]) >= 0) line.style.outline = '2px solid var(--hot)';
-        line.onclick = function () { toggle(graphs, r[1], 'graphs'); };
+        line.onclick = function () {
+          toggle(graphs, r[1], 'graphs');
+          var big = $('charts').querySelector('[data-k="' + r[1] + '"]');
+          if (big) big.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        };
         line.onkeydown = function (e) { if (e.key === 'Enter') line.onclick(); };
       }
     });
@@ -391,3 +397,18 @@ function econet(v) {
   });
 }
 $('econetOn').onchange = function () { localStorage.setItem(P + 'econet', this.checked ? '1' : '0'); if (last) render(last); };
+// malý graf přímo v kartě za zvolené období
+function spark(k, unit) {
+  var w = period(), data = last.samples.filter(function (s) { return s.t >= w.from && s.t <= w.to && s[k] != null; });
+  var box = document.createElement('div'); box.className = 'spark';
+  if (!data.length) { box.textContent = 'graf: zatím nejsou data'; return box; }
+  var v = data.map(function (s) { return s[k]; }), min = Math.min.apply(null, v), max = Math.max.apply(null, v), prev = 0, path = '';
+  data.forEach(function (s) {
+    var x = (s.t - w.from) / w.span * 100, y = max === min ? 20 : 37 - (s[k] - min) / (max - min) * 34;
+    path += (s.t - prev > 720000 ? 'M' : 'L') + x.toFixed(2) + ' ' + y.toFixed(1) + 'h.1';
+    prev = s.t;
+  });
+  box.innerHTML = '<svg viewBox="0 0 100 40" preserveAspectRatio="none"><path vector-effect="non-scaling-stroke" d="' + path + '"/></svg>';
+  var range = document.createElement('small'); range.textContent = 'min ' + min + ' ' + unit + ', max ' + max + ' ' + unit; box.append(range);
+  return box;
+}

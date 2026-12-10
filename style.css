@@ -94,3 +94,6 @@ header #now.chosen{border-color:#fff}
 .en sup{font-size:.8rem}
 .en small{display:block;font-size:.75rem}
 .ec p{margin:0;padding:.5rem 0;border-top:1px solid var(--grid);text-align:left;font-size:.85rem;font-weight:700}
+.spark{font-size:.7rem;padding-bottom:.3rem}
+.spark svg{height:40px}
+.spark small{display:block}
