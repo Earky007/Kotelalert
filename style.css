@@ -55,3 +55,10 @@ header #now.chosen{border-color:#fff}
 .changes span{position:absolute;transform:translateX(-50%);color:#fff;border-radius:5px;padding:0 .3rem;font-size:.75rem;font-weight:700}
 .slide{display:block;padding:.4rem 0}
 .slide input{display:block;width:100%;box-sizing:border-box}
+#schema svg{height:auto;max-width:36rem;margin:.5rem auto;background:var(--card);border-radius:12px}
+#schema .body{fill:var(--bg);stroke:var(--fg);stroke-width:2}
+#schema .body.run{fill:#2f8f4e}
+#schema .rib{fill:none;stroke:var(--fg);stroke-width:3}
+#schema .hotpipe{stroke:#c2452a;stroke-width:5}
+#schema .coldpipe{stroke:#4a78c2;stroke-width:5}
+#schema .val{font-weight:700;font-size:14px}

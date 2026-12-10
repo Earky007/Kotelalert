@@ -15,7 +15,19 @@
   <button>Přihlásit</button>
 </form>
 <main id="app" hidden>
-  <header id="head"><p id="state">Načítám…</p><p><span id="temp">--</span> °C</p><button id="now" type="button"></button><p id="updated"></p><p id="live"></p></header>
+  <header id="head"><p id="state">Načítám…</p><p><span id="temp">--</span> °C</p><button id="now" type="button"></button><p id="updated"></p><p id="live"></p><button id="reload" type="button">🔄 Aktualizovat</button></header>
+  <details id="schema"><summary>Schéma kotle</summary>
+    <svg viewBox="0 0 360 230" role="img" aria-label="Schéma kotle a topení">
+      <path class="hotpipe" d="M130 120H300V70"/><path class="coldpipe" d="M325 70V190H130"/>
+      <rect class="body" x="50" y="20" width="22" height="80"/><rect class="body" x="30" y="95" width="100" height="115" rx="8"/>
+      <rect class="body" x="275" y="30" width="75" height="40" rx="4"/><path class="rib" d="M287 35v30M299 35v30M312 35v30M325 35v30M337 35v30"/>
+      <circle id="sPump" class="body" cx="215" cy="190" r="13"/><path class="rib" d="M221 183l-12 7 12 7"/>
+      <text x="80" y="40">Spaliny</text><text id="sFlue" class="val" x="80" y="58"></text>
+      <text x="140" y="95">Kotel</text><text id="sTemp" class="val" x="140" y="113"></text>
+      <text id="sMode" class="val" text-anchor="middle" x="80" y="150"></text><text id="sKW" text-anchor="middle" x="80" y="172"></text>
+      <text x="240" y="215">Venku</text><text id="sOut" class="val" x="290" y="215"></text>
+    </svg>
+  </details>
   <p><label><input id="eco" type="checkbox"> Úsporný režim jen na tomto zařízení (obnova po 60 s)</label></p>
   <details><summary>Vybrat dlaždice</summary><div id="pick"></div></details>
   <p>Klepnutím na dlaždici zobrazíte nebo skryjete její graf.</p>

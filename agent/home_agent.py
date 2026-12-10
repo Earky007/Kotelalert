@@ -26,7 +26,7 @@ def read():
         v = curr.get(key)
         if isinstance(v, float):
             v = round(v, 1)
-        if v is not None:
+        if v is not None and v != 999:  # 999 = nepřipojené čidlo
             values[name] = v
     # ze sysParams se posílají jen alarmy, jinak obsahuje hesla
     alarms = econet("sysParams").get("alarms") or []

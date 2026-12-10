@@ -161,6 +161,13 @@ function render(d) {
   $('head').className = old || d.alarms.length ? 'bad' : '';
   $('temp').textContent = v.temp == null ? '--' : v.temp;
   $('updated').textContent = d.seen ? 'Data z ' + new Date(d.seen).toLocaleString('cs-CZ') : '';
+  var show = function (x, unit) { return x == null ? '---' : x + unit; };
+  $('sFlue').textContent = show(v.flue, ' °C');
+  $('sTemp').textContent = show(v.temp, ' °C');
+  $('sOut').textContent = show(v.outside, ' °C');
+  $('sMode').textContent = v.state || '';
+  $('sKW').textContent = show(v.power, ' %');
+  $('sPump').setAttribute('class', v.pump ? 'body run' : 'body');
   $('values').textContent = '';
   // dlaždice chodu kotle: aktuální stav z posledního vzorku
   var s = d.samples[d.samples.length - 1];
@@ -262,3 +269,15 @@ window.addEventListener('appinstalled', function () { $('install').hidden = true
 if (pass && 'serviceWorker' in navigator && window.PushManager) navigator.serviceWorker.ready
   .then(function (reg) { return reg.pushManager.getSubscription(); })
   .then(function (sub) { if (sub) refresh({ subscribe: sub.toJSON() }); });
+
+// schéma jde skrýt, telefon si to pamatuje
+$('schema').open = localStorage.getItem('ka.schema') !== '0';
+$('schema').addEventListener('toggle', function () { localStorage.setItem('ka.schema', $('schema').open ? '1' : '0'); });
+
+// ruční obnovení: stáhne ze serveru hodnoty i data pro grafy
+$('reload').onclick = function () {
+  var b = $('reload');
+  b.disabled = true; b.textContent = '⏳ Načítám…';
+  samplesAt = 0; autoAt = Date.now();
+  refresh().then(function () { b.disabled = false; b.textContent = '🔄 Aktualizovat'; });
+};
