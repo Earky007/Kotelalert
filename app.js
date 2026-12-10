@@ -23,7 +23,7 @@ function list(id, items, empty) {
   (items.length ? items : [empty]).forEach(function (t) { var li = document.createElement('li'); li.textContent = t; $(id).appendChild(li); });
 }
 function stored(k) { try { return JSON.parse(localStorage.getItem('ka.' + k)) || []; } catch (e) { return []; } }
-var hidden = stored('hidden'), graphs = stored('graphs'), order = stored('order'), hours = 24, last, sorting = false, vis = [];
+var hidden = stored('hidden'), graphs = stored('graphs'), order = stored('order'), hours = 24, last;
 // pořadí dlaždic a grafů, každý telefon má vlastní; neuvedené dlaždice jdou na konec v původním pořadí
 function ordered() {
   return tiles.slice().sort(function (a, b) {
@@ -31,27 +31,9 @@ function ordered() {
     return (i < 0 ? 999 : i) - (j < 0 ? 999 : j) || tiles.indexOf(a) - tiles.indexOf(b);
   });
 }
-function move(k, dir) {
-  var keys = ordered().map(function (t) { return t[0]; }), i = keys.indexOf(k), j = i;
-  // posun na místo nejbližší viditelné sousední dlaždice, skryté se přeskočí
-  do { j += dir; } while (j >= 0 && j < keys.length && vis.indexOf(keys[j]) < 0);
-  if (j < 0 || j >= keys.length) return;
-  keys.splice(i, 1); keys.splice(j, 0, k);
-  order = keys; localStorage.setItem('ka.order', JSON.stringify(order));
-  render(last);
-}
 function place(row, k, icon, a, b) {
   row.append(icon, a, b);
-  if (sorting) {
-    var bar = document.createElement('div'); bar.className = 'mv';
-    [['◀', -1, 'Posunout dříve'], ['▶', 1, 'Posunout později']].forEach(function (m) {
-      var btn = document.createElement('button'); btn.type = 'button'; btn.textContent = m[0]; btn.title = m[2]; btn.setAttribute('aria-label', m[2]);
-      btn.onclick = function (e) { e.stopPropagation(); move(k, m[1]); };
-      bar.appendChild(btn);
-    });
-    row.appendChild(bar);
-  }
-  $('values').appendChild(row); vis.push(k);
+  $('values').appendChild(row);
 }
 function toggle(list, k, key) {
   var i = list.indexOf(k);
@@ -61,11 +43,30 @@ function toggle(list, k, key) {
 }
 function picker() {
   if ($('pick').children.length) return;
-  tiles.forEach(function (t) {
-    var l = document.createElement('label'), i = document.createElement('input');
+  ordered().forEach(function (t) {
+    var r = document.createElement('div'), h = document.createElement('span'), l = document.createElement('label'), i = document.createElement('input');
+    r.className = 'prow'; r.dataset.k = t[0];
+    h.className = 'grip'; h.textContent = '⠿'; h.title = 'Přetáhněte pro změnu pořadí';
     i.type = 'checkbox'; i.checked = hidden.indexOf(t[0]) < 0;
     i.onchange = function () { toggle(hidden, t[0], 'hidden'); };
-    l.append(i, ' ' + t[1] + ' ' + t[2]); $('pick').appendChild(l);
+    l.append(i, ' ' + t[1] + ' ' + t[2]); r.append(h, l); $('pick').appendChild(r);
+    // přetahování úchytem, funguje myší i prstem
+    h.onpointerdown = function (e) { e.preventDefault(); h.setPointerCapture(e.pointerId); r.classList.add('drag'); h.dragging = true; };
+    h.onpointermove = function (e) {
+      if (!h.dragging) return;
+      if (e.clientY < 70) window.scrollBy(0, -12); else if (e.clientY > window.innerHeight - 70) window.scrollBy(0, 12);
+      var el = document.elementFromPoint(e.clientX, e.clientY), over = el && el.closest && el.closest('.prow');
+      if (!over || over === r || over.parentNode !== $('pick')) return;
+      var box = over.getBoundingClientRect();
+      $('pick').insertBefore(r, e.clientY < box.top + box.height / 2 ? over : over.nextSibling);
+    };
+    h.onpointerup = h.onpointercancel = function () {
+      if (!h.dragging) return;
+      h.dragging = false; r.classList.remove('drag');
+      order = Array.from($('pick').children).map(function (x) { return x.dataset.k; });
+      localStorage.setItem('ka.order', JSON.stringify(order));
+      if (last) render(last);
+    };
   });
 }
 // zobrazené období: buď posledních N hodin, nebo vlastní od–do
@@ -205,7 +206,6 @@ function render(d) {
   $('now').textContent = (r ? r[1] + ' ' + r[0] : '❔ Chod kotle není známý');
   $('now').className = open ? 'chosen' : '';
   $('now').setAttribute('aria-pressed', open);
-  vis = [];
   ordered().forEach(function (t) {
     var x = v[t[0]];
     if (hidden.indexOf(t[0]) >= 0 || (t[0] === 'power' && v.powerKW != null)) return;
@@ -223,7 +223,7 @@ function render(d) {
     if (x === true) row.className = 'on';
     if (t[0] !== 'state' && t[0] !== 'source') {
       row.tabIndex = 0; row.setAttribute('role', 'button'); a.textContent += ' 📈';
-      row.onclick = function () { if (!sorting) toggle(graphs, t[0], 'graphs'); };
+      row.onclick = function () { toggle(graphs, t[0], 'graphs'); };
       row.onkeydown = function (e) { if (e.key === 'Enter') row.onclick(); };
       if (graphs.indexOf(t[0]) >= 0) row.className += ' chosen';
     }
@@ -319,13 +319,5 @@ $('reload').onclick = function () {
   refresh().then(function () { b.disabled = false; b.textContent = '🔄 Aktualizovat'; });
 };
 
-// řazení dlaždic: tlačítka ◀ ▶ na každé dlaždici
-$('sort').onclick = function () {
-  sorting = !sorting;
-  $('sort').textContent = sorting ? '✔ Hotovo' : '↕️ Řadit dlaždice';
-  $('resetOrder').hidden = !sorting;
-  $('values').className = sorting ? 'sorting' : '';
-  if (last) render(last);
-  if (sorting) $('values').scrollIntoView({ behavior: 'smooth', block: 'start' });
-};
-$('resetOrder').onclick = function () { order = []; localStorage.removeItem('ka.order'); if (last) render(last); };
+
+$('resetOrder').onclick = function () { order = []; localStorage.removeItem('ka.order'); $('pick').textContent = ''; if (last) render(last); };
