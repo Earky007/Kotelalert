@@ -123,10 +123,13 @@ function charts() {
     var W = Math.max(box.clientWidth - 20, 260, step ? w.span / step * 64 : 0), H = 170, L = onOff ? 40 : 12 + 6.5 * Math.max.apply(null, marks.map(function (n) { return (n + unit).length; })), R = W - L, B = H - 22, g = '', path = '', prev = 0;
     var X = function (time) { return L + (time - from) / w.span * (R - L); };
     var Y = function (val) { return B - (val - lo) / (hi - lo) * (B - 10); };
+    var gl = '', gr = '';
     marks.forEach(function (val) {
-      g += '<line x1="' + L + '" x2="' + R + '" y1="' + Y(val) + '" y2="' + Y(val) + '"/><text text-anchor="end" x="' + (L - 4) + '" y="' + (Y(val) + 4) + '">' +
-        (onOff ? (val ? 'běží' : 'stojí') : val + unit) + '</text><text x="' + (R + 4) + '" y="' + (Y(val) + 4) + '">' +
-        (onOff ? (val ? 'běží' : 'stojí') : val + unit) + '</text>';
+      var lab = onOff ? (val ? 'běží' : 'stojí') : val + unit;
+      g += '<line x1="' + L + '" x2="' + R + '" y1="' + Y(val) + '" y2="' + Y(val) + '"/>';
+      // popisky osy jsou ve zvláštních pruzích, které zůstávají na místě při posouvání grafu
+      gl += '<text text-anchor="end" x="' + (L - 4) + '" y="' + (Y(val) + 4) + '">' + lab + '</text>';
+      gr += '<text x="4" y="' + (Y(val) + 4) + '">' + lab + '</text>';
     });
     var every = step || w.span / 4;
     for (var time = step ? Math.ceil(from / step) * step : from; time <= w.to; time += every) {
@@ -138,7 +141,10 @@ function charts() {
       path += (s.t - prev > 720000 ? 'M' : 'L') + X(s.t).toFixed(1) + ' ' + Y(s[k]).toFixed(1) + 'h.1';
       prev = s.t;
     });
-    box.insertAdjacentHTML('beforeend', '<div class="scroll"><svg style="width:' + W + 'px" viewBox="0 0 ' + W + ' ' + H + '">' + g + '<path d="' + path + '"/></svg></div>');
+    var pin = 'position:absolute;top:0;pointer-events:none;background:var(--card);width:' + L + 'px;height:' + H + 'px;';
+    box.insertAdjacentHTML('beforeend', '<div class="axbox" style="position:relative"><div class="scroll"><svg style="width:' + W + 'px" viewBox="0 0 ' + W + ' ' + H + '">' + g + '<path d="' + path + '"/></svg></div>' +
+      '<svg style="' + pin + 'left:0" viewBox="0 0 ' + L + ' ' + H + '">' + gl + '</svg>' +
+      '<svg style="' + pin + 'right:0" viewBox="0 0 ' + L + ' ' + H + '">' + gr + '</svg></div>');
     var sc = box.querySelector('.scroll');
     sc.style.padding = '0';
     sc.firstChild.style.padding = '0';
