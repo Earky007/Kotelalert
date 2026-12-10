@@ -50,22 +50,25 @@ function picker() {
     i.type = 'checkbox'; i.checked = hidden.indexOf(t[0]) < 0;
     i.onchange = function () { toggle(hidden, t[0], 'hidden'); };
     l.append(i, ' ' + t[1] + ' ' + t[2]); r.append(h, l); $('pick').appendChild(r);
-    // přetahování úchytem, funguje myší i prstem
-    h.onpointerdown = function (e) { e.preventDefault(); h.setPointerCapture(e.pointerId); r.classList.add('drag'); h.dragging = true; };
-    h.onpointermove = function (e) {
-      if (!h.dragging) return;
-      if (e.clientY < 70) window.scrollBy(0, -12); else if (e.clientY > window.innerHeight - 70) window.scrollBy(0, 12);
-      var el = document.elementFromPoint(e.clientX, e.clientY), over = el && el.closest && el.closest('.prow');
-      if (!over || over === r || over.parentNode !== $('pick')) return;
-      var box = over.getBoundingClientRect();
-      $('pick').insertBefore(r, e.clientY < box.top + box.height / 2 ? over : over.nextSibling);
-    };
-    h.onpointerup = h.onpointercancel = function () {
-      if (!h.dragging) return;
-      h.dragging = false; r.classList.remove('drag');
-      order = Array.from($('pick').children).map(function (x) { return x.dataset.k; });
-      localStorage.setItem('ka.order', JSON.stringify(order));
-      if (last) render(last);
+    // přetahování úchytem, funguje myší i prstem; události se poslouchají na celém dokumentu,
+    // protože přesunutí prvku v DOM by zachycení ukazatele na úchytu zrušilo
+    h.onpointerdown = function (e) {
+      e.preventDefault(); r.classList.add('drag');
+      var move = function (ev) {
+        if (ev.clientY < 70) window.scrollBy(0, -12); else if (ev.clientY > window.innerHeight - 70) window.scrollBy(0, 12);
+        var el = document.elementFromPoint(ev.clientX, ev.clientY), over = el && el.closest && el.closest('.prow');
+        if (!over || over === r || over.parentNode !== $('pick')) return;
+        var box = over.getBoundingClientRect();
+        $('pick').insertBefore(r, ev.clientX < box.left + box.width / 2 ? over : over.nextSibling);
+      };
+      var done = function () {
+        document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', done); document.removeEventListener('pointercancel', done);
+        r.classList.remove('drag');
+        order = Array.from($('pick').children).map(function (x) { return x.dataset.k; });
+        localStorage.setItem('ka.order', JSON.stringify(order));
+        if (last) render(last);
+      };
+      document.addEventListener('pointermove', move); document.addEventListener('pointerup', done); document.addEventListener('pointercancel', done);
     };
   });
 }

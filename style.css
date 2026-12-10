@@ -65,7 +65,7 @@ header #now.chosen{border-color:#fff}
 #schema .coldpipe{stroke:#4a78c2;stroke-width:5}
 #schema .val{font-weight:700;font-size:14px}
 
-.prow{display:flex;align-items:center;gap:.5rem;padding:.35rem .5rem;margin:.2rem 0;background:var(--card);border-radius:8px}
-.prow label{flex:1}
+#pick{display:flex;flex-wrap:wrap;gap:.35rem}
+.prow{display:flex;align-items:center;gap:.15rem;padding:.2rem .5rem .2rem .1rem;background:var(--card);border-radius:8px;white-space:nowrap}
 .grip{cursor:grab;font-size:1.5rem;line-height:1;padding:.2rem .5rem;touch-action:none;user-select:none}
 .prow.drag{outline:2px solid var(--hot);opacity:.85}
