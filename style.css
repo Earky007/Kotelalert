@@ -14,6 +14,9 @@ header p{margin:0}
 #values div.on{border-color:var(--grid)}
 #values div.nodata{opacity:.5;border:1px dashed var(--grid);cursor:default}
 #values div.nodata dd{font-size:.85rem;font-style:italic}
+#values.sorting div{cursor:default;outline:1px dashed var(--grid)}
+#values .mv{display:flex;justify-content:space-between;margin-top:.4rem}
+#values .mv button{min-width:2.4rem;min-height:2.2rem}
 #values div.chosen{border-color:var(--hot)}
 #values span{display:block;font-size:2rem}
 dd{margin:0;font-weight:700}

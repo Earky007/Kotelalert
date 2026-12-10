@@ -23,7 +23,36 @@ function list(id, items, empty) {
   (items.length ? items : [empty]).forEach(function (t) { var li = document.createElement('li'); li.textContent = t; $(id).appendChild(li); });
 }
 function stored(k) { try { return JSON.parse(localStorage.getItem('ka.' + k)) || []; } catch (e) { return []; } }
-var hidden = stored('hidden'), graphs = stored('graphs'), hours = 24, last;
+var hidden = stored('hidden'), graphs = stored('graphs'), order = stored('order'), hours = 24, last, sorting = false, vis = [];
+// pořadí dlaždic a grafů, každý telefon má vlastní; neuvedené dlaždice jdou na konec v původním pořadí
+function ordered() {
+  return tiles.slice().sort(function (a, b) {
+    var i = order.indexOf(a[0]), j = order.indexOf(b[0]);
+    return (i < 0 ? 999 : i) - (j < 0 ? 999 : j) || tiles.indexOf(a) - tiles.indexOf(b);
+  });
+}
+function move(k, dir) {
+  var keys = ordered().map(function (t) { return t[0]; }), i = keys.indexOf(k), j = i;
+  // posun na místo nejbližší viditelné sousední dlaždice, skryté se přeskočí
+  do { j += dir; } while (j >= 0 && j < keys.length && vis.indexOf(keys[j]) < 0);
+  if (j < 0 || j >= keys.length) return;
+  keys.splice(i, 1); keys.splice(j, 0, k);
+  order = keys; localStorage.setItem('ka.order', JSON.stringify(order));
+  render(last);
+}
+function place(row, k, icon, a, b) {
+  row.append(icon, a, b);
+  if (sorting) {
+    var bar = document.createElement('div'); bar.className = 'mv';
+    [['◀', -1, 'Posunout dříve'], ['▶', 1, 'Posunout později']].forEach(function (m) {
+      var btn = document.createElement('button'); btn.type = 'button'; btn.textContent = m[0]; btn.title = m[2]; btn.setAttribute('aria-label', m[2]);
+      btn.onclick = function (e) { e.stopPropagation(); move(k, m[1]); };
+      bar.appendChild(btn);
+    });
+    row.appendChild(bar);
+  }
+  $('values').appendChild(row); vis.push(k);
+}
 function toggle(list, k, key) {
   var i = list.indexOf(k);
   if (i < 0) list.push(k); else list.splice(i, 1);
@@ -58,7 +87,7 @@ var scrolls = {};
 function charts() {
   $('charts').textContent = '';
   var w = period(), from = w.from;
-  tiles.forEach(function (t) {
+  ordered().forEach(function (t) {
     var k = t[0];
     if (graphs.indexOf(k) < 0 || hidden.indexOf(k) >= 0) return;
     var data = last.samples.filter(function (s) { return s.t >= from && s.t <= w.to && s[k] != null; });
@@ -176,7 +205,8 @@ function render(d) {
   $('now').textContent = (r ? r[1] + ' ' + r[0] : '❔ Chod kotle není známý');
   $('now').className = open ? 'chosen' : '';
   $('now').setAttribute('aria-pressed', open);
-  tiles.forEach(function (t) {
+  vis = [];
+  ordered().forEach(function (t) {
     var x = v[t[0]];
     if (hidden.indexOf(t[0]) >= 0 || (t[0] === 'power' && v.powerKW != null)) return;
     var row = document.createElement('div'), icon = document.createElement('span'), a = document.createElement('dt'), b = document.createElement('dd');
@@ -184,7 +214,7 @@ function render(d) {
       // regulátor hodnotu neposlal: dlaždice zůstane, jen je označená a bez grafu
       row.className = 'nodata'; row.title = 'Regulátor tuto hodnotu zatím neposlal';
       icon.textContent = t[1]; a.textContent = t[2]; b.textContent = 'bez dat';
-      row.append(icon, a, b); $('values').appendChild(row);
+      place(row, t[0], icon, a, b);
       return;
     }
     icon.textContent = t[0] === 'source' ? (x.indexOf('dřevo') === 0 ? '🌲' : '🌰') : t[1];
@@ -193,11 +223,11 @@ function render(d) {
     if (x === true) row.className = 'on';
     if (t[0] !== 'state' && t[0] !== 'source') {
       row.tabIndex = 0; row.setAttribute('role', 'button'); a.textContent += ' 📈';
-      row.onclick = function () { toggle(graphs, t[0], 'graphs'); };
+      row.onclick = function () { if (!sorting) toggle(graphs, t[0], 'graphs'); };
       row.onkeydown = function (e) { if (e.key === 'Enter') row.onclick(); };
       if (graphs.indexOf(t[0]) >= 0) row.className += ' chosen';
     }
-    row.append(icon, a, b); $('values').appendChild(row);
+    place(row, t[0], icon, a, b);
   });
   charts();
   runChart();
@@ -288,3 +318,14 @@ $('reload').onclick = function () {
   samplesAt = 0; autoAt = Date.now();
   refresh().then(function () { b.disabled = false; b.textContent = '🔄 Aktualizovat'; });
 };
+
+// řazení dlaždic: tlačítka ◀ ▶ na každé dlaždici
+$('sort').onclick = function () {
+  sorting = !sorting;
+  $('sort').textContent = sorting ? '✔ Hotovo' : '↕️ Řadit dlaždice';
+  $('resetOrder').hidden = !sorting;
+  $('values').className = sorting ? 'sorting' : '';
+  if (last) render(last);
+  if (sorting) $('values').scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
+$('resetOrder').onclick = function () { order = []; localStorage.removeItem('ka.order'); if (last) render(last); };
