@@ -18,6 +18,7 @@
 </form>
 <main id="app" hidden>
   <header id="head"><p id="state">Načítám…</p><p><span id="temp">--</span> °C</p><button id="now" type="button"></button><p id="updated"></p><p id="live"></p><button id="reload" type="button">🔄 Aktualizovat</button></header>
+  <div id="econet" hidden></div>
   <dl id="values"></dl>
   <p id="ranges"><button data-h="1">1 hodina</button> <button data-h="6">6 hodin</button> <button data-h="24">24 hodin</button></p>
   <details><summary>Vlastní čas a časové značky</summary>
@@ -40,7 +41,7 @@
     </svg>
   </details>
   <p><label><input id="eco" type="checkbox"> Úsporný režim jen na tomto zařízení (obnova po 60 s)</label></p>
-  <details><summary>Vybrat a seřadit dlaždice</summary><p>Zaškrtnutím dlaždici zobrazíte nebo skryjete. Úchytem ⠿ ji přetáhnete na jiné místo.</p><div id="pick"></div><p><button id="resetOrder" type="button">Výchozí pořadí</button></p></details>
+  <details><summary>Vybrat a seřadit dlaždice</summary><p>Zaškrtnutím dlaždici zobrazíte nebo skryjete. Úchytem ⠿ ji přetáhnete na jiné místo.</p><p><label><input id="econetOn" type="checkbox"> 🖥️ Přehled jako v ecoNET</label></p><div id="pick"></div><p><button id="resetOrder" type="button">Výchozí pořadí</button></p></details>
   <p>Klepnutím na dlaždici zobrazíte nebo skryjete její graf. Pořadí změníte v nabídce Vybrat a seřadit dlaždice.</p>
   <div class="cols">
     <section><h2>Aktivní alarmy</h2><ul id="alarms"></ul><h2>Historie</h2><ul id="history"></ul></section>

@@ -119,13 +119,13 @@ function charts() {
     var lo = onOff ? 0 : min, hi = onOff ? 1 : max === min ? min + 1 : max;
     // při zvoleném kroku je graf širší, přes celý řádek a posouvá se do stran
     if (step) box.style.gridColumn = '1 / -1';
-    var W = Math.max(box.clientWidth - 20, 260, step ? w.span / step * 64 : 0), H = 170, L = 40, R = W - 40, B = H - 22, g = '', path = '', prev = 0;
+    var W = Math.max(box.clientWidth - 20, 260, step ? w.span / step * 64 : 0), H = 170, L = onOff ? 40 : 12 + 6.5 * Math.max.apply(null, [lo, (lo + hi) / 2, hi].map(function (n) { return (Math.round(n * 10) / 10 + unit).length; })), R = W - L, B = H - 22, g = '', path = '', prev = 0;
     var X = function (time) { return L + (time - from) / w.span * (R - L); };
     var Y = function (val) { return B - (val - lo) / (hi - lo) * (B - 10); };
     (onOff ? [0, 1] : [lo, (lo + hi) / 2, hi]).forEach(function (val) {
       g += '<line x1="' + L + '" x2="' + R + '" y1="' + Y(val) + '" y2="' + Y(val) + '"/><text text-anchor="end" x="' + (L - 4) + '" y="' + (Y(val) + 4) + '">' +
-        (onOff ? (val ? 'běží' : 'stojí') : Math.round(val * 10) / 10) + '</text><text x="' + (R + 4) + '" y="' + (Y(val) + 4) + '">' +
-        (onOff ? (val ? 'běží' : 'stojí') : Math.round(val * 10) / 10) + '</text>';
+        (onOff ? (val ? 'běží' : 'stojí') : Math.round(val * 10) / 10 + unit) + '</text><text x="' + (R + 4) + '" y="' + (Y(val) + 4) + '">' +
+        (onOff ? (val ? 'běží' : 'stojí') : Math.round(val * 10) / 10 + unit) + '</text>';
     });
     var every = step || w.span / 4;
     for (var time = step ? Math.ceil(from / step) * step : from; time <= w.to; time += every) {
@@ -222,6 +222,7 @@ function render(d) {
   $('sMode').textContent = v.state || '';
   $('sKW').textContent = (v.powerKW != null ? v.powerKW + ' kW' : show(v.power, ' %'));
   $('sPump').setAttribute('class', v.pump ? 'body run' : 'body');
+  econet(v);
   $('values').textContent = '';
   // dlaždice chodu kotle: aktuální stav z posledního vzorku
   var s = d.samples[d.samples.length - 1];
@@ -358,3 +359,28 @@ $('profile').value = profile || '';
 $('profile').style.display = profile ? '' : 'none';
 $('profile').onchange = function () { chooseProfile($('profile').value); };
 if (!profile) { $('login').hidden = true; $('profiles').hidden = false; }
+
+// přehled jako v ecoNET: každá karta je [název, [ikona, klíč, jednotka, popisek, desetinná místa], ...]
+var CARDS = [['Režim kotle', ['', 'state', '']], ['Výkon kotle', ['⚡', 'powerKW', 'kW', '', 1]], ['Hladina paliva', ['⛽', 'fuel', '%', 'Palivo']],
+  ['Spotřeba paliva', ['⚙️', 'fuelFlow', 'kg/h', 'Podavač', 1]], ['Výkon ventilátoru', ['🌀', 'fanPower', '%', 'Ventilátor']], ['Plamen', ['🔥', 'flame', '%', 'Plamen']],
+  ['Teplota spalin', ['🌡️', 'flue', '°C', 'Aktuální', 1]], ['Lambda, hladina kyslíku', ['', 'lambdaSet', '%', 'Nastaveno', 1], ['', 'lambda', '%', 'Aktuální', 1]],
+  ['Teplota kotle', ['🌡️', 'setTemp', '°C', 'Nastavená'], ['🌡️', 'temp', '°C', 'Aktuální', 1]], ['Teplota podavače', ['🌡️', 'feederTemp', '°C', 'Aktuální', 1]],
+  ['Odtahový ventilátor', ['🌀', 'exhaust', '%', 'Ventilátor']]];
+function econet(v) {
+  var on = localStorage.getItem(P + 'econet') === '1', box = $('econet');
+  $('econetOn').checked = on; box.hidden = !on; box.textContent = '';
+  if (!on) return;
+  var el = function (tag, cls, text) { var e = document.createElement(tag); e.className = cls; e.textContent = text; return e; };
+  CARDS.forEach(function (c) {
+    var card = el('div', 'ec', '');
+    c.slice(1).forEach(function (r) {
+      var x = v[r[1]], line = el('div', 'ev', ''), num = el('div', r[1] === 'state' ? 'es' : 'en', x == null ? '---' : r[4] && typeof x === 'number' ? x.toFixed(r[4]) : x);
+      if (x != null && r[2]) num.append(el('sup', '', r[2]));
+      if (r[3]) num.append(el('small', '', r[3]));
+      if (r[0]) line.append(el('span', '', r[0]));
+      line.append(num); card.append(line);
+    });
+    card.append(el('p', '', c[0])); $('econet').append(card);
+  });
+}
+$('econetOn').onchange = function () { localStorage.setItem(P + 'econet', this.checked ? '1' : '0'); if (last) render(last); };

@@ -83,3 +83,14 @@ header #now.chosen{border-color:#fff}
 #values div[data-k=powerKW],#values div[data-k=power]{--c:var(--c-pow)}
 #values div[data-k=state]{--c:var(--c-ok)}
 #values div.nodata{--c:#78909c;box-shadow:none}
+
+#econet{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.5rem,1fr));gap:.5rem;margin:.5rem 0}
+.ec{display:flex;flex-direction:column;background:var(--card);border-radius:4px;box-shadow:0 2px 8px #0003;padding:0 .6rem;text-align:center}
+.ev{flex:1;display:flex;align-items:center;justify-content:center;gap:.5rem;min-height:4.5rem}
+.ev+.ev{border-top:1px solid var(--grid)}
+.ev>span{font-size:1.6rem}
+.en{font-size:2.3rem;line-height:1.1}
+.es{font-size:1.4rem}
+.en sup{font-size:.8rem}
+.en small{display:block;font-size:.75rem}
+.ec p{margin:0;padding:.5rem 0;border-top:1px solid var(--grid);text-align:left;font-size:.85rem;font-weight:700}
