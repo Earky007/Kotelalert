@@ -16,7 +16,7 @@ var pass = localStorage.getItem('ka.pass') || '', key, filled = false;
 var fields = { alarm: 'Alarmy regulátoru', high: 'Vysoká teplota od (°C)', critical: 'Kritická teplota od (°C)', low: 'Nízká teplota do (°C)',
   fuel: 'Palivo pod (%)', offline: 'Nedostupný po (min)', repeat: 'Opakovat kritické po (min)', quiet: 'V noci jen kritické',
   supervision: 'Přechod do udržování', source: 'Změna paliva (pelety / dřevo)', start: 'Roztápění a provoz', stop: 'Zastavení a dohořívání' };
-var tiles = [['powerKW', '⚡', 'Výkon', ' kW'], ['fuelFlow', '🍂', 'Spotřeba', ' kg/h'], ['fanPower', '💨', 'Výkon ventilátoru', ' %'], ['flame', '🔆', 'Plamen', ' %'], ['setTemp', '🎯', 'Nastavená teplota', ' °C'], ['returnTemp', '↩️', 'Zpátečka', ' °C'], ['state', '📟', 'Stav kotle'], ['source', '🪵', 'Topí na'], ['water', '🚿', 'Teplá voda', ' °C'], ['flue', '♨️', 'Spaliny', ' °C'],
+var tiles = [['powerKW', '⚡', 'Výkon', ' kW'], ['fuelFlow', '🍂', 'Spotřeba', ' kg/h'], ['fanPower', '💨', 'Výkon ventilátoru', ' %'], ['flame', '🔆', 'Plamen', ' %'], ['setTemp', '🎯', 'Nastavená teplota', ' °C'], ['returnTemp', '↩️', 'Zpátečka', ' °C'], ['state', '📟', 'Stav kotle'], ['source', '🪵', 'Topí na'], ['water', '🚿', 'Teplota vody', ' °C'], ['flue', '♨️', 'Spaliny', ' °C'],
   ['temp', '🔥', 'Kotel', ' °C'], ['outside', '🌤️', 'Venku', ' °C'], ['feederTemp', '🌡️', 'Podavač', ' °C'], ['power', '⚡', 'Výkon', ' %'], ['fuel', '⛽', 'Palivo', ' %'],
   ['fan', '🌀', 'Ventilátor'], ['feeder', '⚙️', 'Šnek'], ['lighter', '🔥', 'Zapalovač'], ['pump', '💧', 'Čerpadlo topení'], ['pumpWater', '🚰', 'Čerpadlo vody']];
 
