@@ -1,4 +1,7 @@
 var $ = function (id) { return document.getElementById(id); };
+// označení tohoto telefonu, podle něj server drží jeho nastavení
+var device = localStorage.getItem('ka.device');
+if (!device) { device = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10); localStorage.setItem('ka.device', device); }
 var pass = localStorage.getItem('ka.pass') || '', key, filled = false;
 var fields = { alarm: 'Alarmy regulátoru', high: 'Vysoká teplota od (°C)', critical: 'Kritická teplota od (°C)', low: 'Nízká teplota do (°C)',
   fuel: 'Palivo pod (%)', offline: 'Nedostupný po (min)', repeat: 'Opakovat kritické po (min)', quiet: 'V noci jen kritické',
@@ -11,8 +14,8 @@ async function api(body) {
   // v úsporném režimu se data pro grafy stahují jen jednou za 5 minut
   var skip = !body && eco && last && Date.now() - samplesAt < 295000;
   var r = await fetch('/api/status' + (skip ? '?samples=0' : ''), { method: body ? 'POST' : 'GET', cache: 'no-store',
-    headers: { 'x-password': pass, 'content-type': 'application/json' }, body: body && JSON.stringify(body) });
-  if (!r.ok) throw new Error(r.status === 401 ? 'Špatné heslo.' : 'Chyba serveru ' + r.status + '. Zkontrolujte nastavení Vercelu.');
+    headers: { 'x-password': pass, 'x-device': device, 'content-type': 'application/json' }, body: body && JSON.stringify(body) });
+  if (!r.ok) throw new Error(r.status === 401 ? 'Špatné heslo.' : r.status === 409 ? 'Nejdřív zapněte upozornění na tomto zařízení.' : 'Chyba serveru ' + r.status + '. Zkontrolujte nastavení Vercelu.');
   return r.json();
 }
 function list(id, items, empty) {
@@ -153,7 +156,7 @@ function render(d) {
   last = d; picker();
   $('live').textContent = '🔄 Obnoveno ' + new Date().toLocaleTimeString('cs-CZ');
   $('login').hidden = true; $('app').hidden = false; key = d.key;
-  var v = d.values; var old = !d.seen || Date.now() - d.seen > d.settings.offline * 60000;
+  var v = d.values; var old = !d.seen || Date.now() - d.seen > (d.settings.offline || 3) * 60000;
   $('state').textContent = !d.seen ? 'Čekám na první data z domova' : old ? 'Kotel není dostupný' : 'Kotel online';
   $('head').className = old || d.alarms.length ? 'bad' : '';
   $('temp').textContent = v.temp == null ? '--' : v.temp;
@@ -254,3 +257,8 @@ var prompt_;
 window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); prompt_ = e; $('install').hidden = false; });
 $('install').onclick = function () { if (prompt_) prompt_.prompt(); prompt_ = null; $('install').hidden = true; };
 window.addEventListener('appinstalled', function () { $('install').hidden = true; });
+
+// už přihlášený telefon se po aktualizaci spáruje se svým nastavením sám
+if (pass && 'serviceWorker' in navigator && window.PushManager) navigator.serviceWorker.ready
+  .then(function (reg) { return reg.pushManager.getSubscription(); })
+  .then(function (sub) { if (sub) refresh({ subscribe: sub.toJSON() }); });
