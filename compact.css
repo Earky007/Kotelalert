@@ -17,5 +17,5 @@ header #now{grid-area:1/2/4/3;margin:0;font-size:1.1rem;padding:.35rem .7rem}
 .ev>span{font-size:1.1rem}
 .en{font-size:1.6rem}.es{font-size:1.1rem}
 .ec p{padding:.2rem 0;font-size:.75rem}
-.spark svg{height:24px}
+.spark .plot svg{height:52px}
 }

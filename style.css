@@ -99,3 +99,6 @@ header #now.chosen{border-color:#fff}
 .spark small{display:block}
 #size{display:block;margin-left:auto;background:var(--card);color:var(--fg)}
 @media(max-width:599px){#size{display:none}}
+.plot{position:relative;padding-left:3.4rem}
+.spark .plot svg{height:70px}
+.plot span{position:absolute;left:0;width:3.2rem;text-align:right;transform:translateY(-50%);font-size:.6rem;white-space:nowrap}

@@ -117,16 +117,16 @@ function charts() {
     head.textContent = t[2] + (onOff ? ': běží ' + Math.round(100 * v.reduce(function (a, b) { return a + b; }) / v.length) + ' % vzorků'
       : ': min ' + min + unit + ', max ' + max + unit + ', teď ' + v[v.length - 1] + unit) + ' (' + w.label + ')';
     // osa Y vlevo, čas dole; u zapnuto/vypnuto je rozsah 0 až 1
-    var lo = onOff ? 0 : min, hi = onOff ? 1 : max === min ? min + 1 : max;
+    var marks = onOff ? [0, 1] : scale(min, max, 4), lo = marks[0], hi = marks[marks.length - 1];
     // při zvoleném kroku je graf širší, přes celý řádek a posouvá se do stran
     if (step) box.style.gridColumn = '1 / -1';
-    var W = Math.max(box.clientWidth - 20, 260, step ? w.span / step * 64 : 0), H = 170, L = onOff ? 40 : 12 + 6.5 * Math.max.apply(null, [lo, (lo + hi) / 2, hi].map(function (n) { return (Math.round(n * 10) / 10 + unit).length; })), R = W - L, B = H - 22, g = '', path = '', prev = 0;
+    var W = Math.max(box.clientWidth - 20, 260, step ? w.span / step * 64 : 0), H = 170, L = onOff ? 40 : 12 + 6.5 * Math.max.apply(null, marks.map(function (n) { return (n + unit).length; })), R = W - L, B = H - 22, g = '', path = '', prev = 0;
     var X = function (time) { return L + (time - from) / w.span * (R - L); };
     var Y = function (val) { return B - (val - lo) / (hi - lo) * (B - 10); };
-    (onOff ? [0, 1] : [lo, (lo + hi) / 2, hi]).forEach(function (val) {
+    marks.forEach(function (val) {
       g += '<line x1="' + L + '" x2="' + R + '" y1="' + Y(val) + '" y2="' + Y(val) + '"/><text text-anchor="end" x="' + (L - 4) + '" y="' + (Y(val) + 4) + '">' +
-        (onOff ? (val ? 'běží' : 'stojí') : Math.round(val * 10) / 10 + unit) + '</text><text x="' + (R + 4) + '" y="' + (Y(val) + 4) + '">' +
-        (onOff ? (val ? 'běží' : 'stojí') : Math.round(val * 10) / 10 + unit) + '</text>';
+        (onOff ? (val ? 'běží' : 'stojí') : val + unit) + '</text><text x="' + (R + 4) + '" y="' + (Y(val) + 4) + '">' +
+        (onOff ? (val ? 'běží' : 'stojí') : val + unit) + '</text>';
     });
     var every = step || w.span / 4;
     for (var time = step ? Math.ceil(from / step) * step : from; time <= w.to; time += every) {
@@ -403,12 +403,17 @@ function spark(k, unit) {
   var box = document.createElement('div'); box.className = 'spark';
   if (!data.length) { box.textContent = 'graf: zatím nejsou data'; return box; }
   var v = data.map(function (s) { return s[k]; }), min = Math.min.apply(null, v), max = Math.max.apply(null, v), prev = 0, path = '';
+  var marks = scale(min, max, 2), lo = marks[0], hi = marks[marks.length - 1];
+  var Y = function (n) { return 36 - (n - lo) / (hi - lo) * 32; };
   data.forEach(function (s) {
-    var x = (s.t - w.from) / w.span * 100, y = max === min ? 20 : 37 - (s[k] - min) / (max - min) * 34;
+    var x = (s.t - w.from) / w.span * 100, y = Y(s[k]);
     path += (s.t - prev > 720000 ? 'M' : 'L') + x.toFixed(2) + ' ' + y.toFixed(1) + 'h.1';
     prev = s.t;
   });
-  box.innerHTML = '<svg viewBox="0 0 100 40" preserveAspectRatio="none"><path vector-effect="non-scaling-stroke" d="' + path + '"/></svg>';
+  box.innerHTML = '<div class="plot"><svg viewBox="0 0 100 40" preserveAspectRatio="none">' +
+    marks.map(function (n) { return '<line x1="0" x2="100" y1="' + Y(n) + '" y2="' + Y(n) + '" vector-effect="non-scaling-stroke"/>'; }).join('') +
+    '<path vector-effect="non-scaling-stroke" d="' + path + '"/></svg>' +
+    marks.map(function (n) { return '<span style="top:' + Y(n) * 2.5 + '%">' + n + ' ' + unit + '</span>'; }).join('') + '</div>';
   var range = document.createElement('small'); range.textContent = 'min ' + min + ' ' + unit + ', max ' + max + ' ' + unit; box.append(range);
   return box;
 }
@@ -420,3 +425,12 @@ function size(big) {
   $('size').onclick = function () { localStorage.setItem('ka.big', big ? '0' : '1'); size(!big); if (last) render(last); };
 }
 size(localStorage.getItem('ka.big') !== '0');
+// kulaté hodnoty pro vodorovné čáry grafu, zhruba "count" dílků
+function scale(min, max, count) {
+  if (min === max) { max = min + 1; if (min > 0) min -= 1; }
+  var raw = (max - min) / count, p = Math.pow(10, Math.floor(Math.log10(raw)));
+  var d = p * [1, 2, 5, 10].find(function (m) { return m * p >= raw; });
+  var out = [], last = Math.ceil(max / d - 1e-9);
+  for (var i = Math.floor(min / d + 1e-9); i <= last; i++) out.push(Math.round(i * d * 1000) / 1000);
+  return out;
+}
