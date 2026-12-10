@@ -412,3 +412,11 @@ function spark(k, unit) {
   var range = document.createElement('small'); range.textContent = 'min ' + min + ' ' + unit + ', max ' + max + ' ' + unit; box.append(range);
   return box;
 }
+
+// přepínač velikosti: kompaktní (výchozí) nebo větší původní formát, pamatuje se na zařízení
+function size(big) {
+  $('compact').disabled = big;
+  $('size').textContent = big ? '🔎 Zmenšit zobrazení' : '🔍 Zvětšit zobrazení';
+  $('size').onclick = function () { localStorage.setItem('ka.big', big ? '0' : '1'); size(!big); if (last) render(last); };
+}
+size(localStorage.getItem('ka.big') === '1');
