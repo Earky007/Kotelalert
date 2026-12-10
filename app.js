@@ -413,10 +413,10 @@ function spark(k, unit) {
   return box;
 }
 
-// přepínač velikosti: kompaktní (výchozí) nebo větší původní formát, pamatuje se na zařízení
+// přepínač velikosti: větší původní formát (výchozí) nebo kompaktní, pamatuje se na zařízení
 function size(big) {
   $('compact').disabled = big;
   $('size').textContent = big ? '🔎 Zmenšit zobrazení' : '🔍 Zvětšit zobrazení';
   $('size').onclick = function () { localStorage.setItem('ka.big', big ? '0' : '1'); size(!big); if (last) render(last); };
 }
-size(localStorage.getItem('ka.big') === '1');
+size(localStorage.getItem('ka.big') !== '0');
