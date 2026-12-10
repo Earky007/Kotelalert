@@ -16,6 +16,15 @@
 </form>
 <main id="app" hidden>
   <header id="head"><p id="state">Načítám…</p><p><span id="temp">--</span> °C</p><button id="now" type="button"></button><p id="updated"></p><p id="live"></p><button id="reload" type="button">🔄 Aktualizovat</button></header>
+  <dl id="values"></dl>
+  <p id="ranges"><button data-h="1">1 hodina</button> <button data-h="6">6 hodin</button> <button data-h="24">24 hodin</button></p>
+  <details><summary>Vlastní čas a časové značky</summary>
+    <label class="slide">Od <b id="odText"></b><input id="od" type="range" min="0" max="288" value="216"></label>
+    <label class="slide">Do <b id="doText"></b><input id="do" type="range" min="0" max="288" value="288"></label>
+    <label class="slide">Časové značky ve všech grafech po <b id="stepText">automaticky</b><input id="step" type="range" min="0" max="4" value="0"></label>
+  </details>
+  <div id="run"></div>
+  <div id="charts"></div>
   <details id="schema"><summary>Schéma kotle</summary>
     <svg viewBox="0 0 360 230" role="img" aria-label="Schéma kotle a topení">
       <path class="hotpipe" d="M130 120H300V70"/><path class="coldpipe" d="M325 70V190H130"/>
@@ -31,15 +40,6 @@
   <p><label><input id="eco" type="checkbox"> Úsporný režim jen na tomto zařízení (obnova po 60 s)</label></p>
   <details><summary>Vybrat dlaždice</summary><div id="pick"></div></details>
   <p>Klepnutím na dlaždici zobrazíte nebo skryjete její graf.</p>
-  <dl id="values"></dl>
-  <p id="ranges"><button data-h="1">1 hodina</button> <button data-h="6">6 hodin</button> <button data-h="24">24 hodin</button></p>
-  <details><summary>Vlastní čas a časové značky</summary>
-    <label class="slide">Od <b id="odText"></b><input id="od" type="range" min="0" max="288" value="216"></label>
-    <label class="slide">Do <b id="doText"></b><input id="do" type="range" min="0" max="288" value="288"></label>
-    <label class="slide">Časové značky ve všech grafech po <b id="stepText">automaticky</b><input id="step" type="range" min="0" max="4" value="0"></label>
-  </details>
-  <div id="run"></div>
-  <div id="charts"></div>
   <div class="cols">
     <section><h2>Aktivní alarmy</h2><ul id="alarms"></ul><h2>Historie</h2><ul id="history"></ul></section>
     <section><h2>Nastavení upozornění</h2><p>Platí jen pro tento telefon.</p>
