@@ -8,7 +8,8 @@ AUTH = "Basic " + base64.b64encode(f'{CFG["econet_user"]}:{CFG["econet_password"
 KEYS = {"temp": "tempCO", "water": "tempCWU", "flue": "tempFlueGas", "outside": "tempExternalSensor",
         "fuel": "fuelLevel", "fan": "fanWorks", "pump": "pumpCOWorks", "mode": "mode",
         "feederTemp": "tempFeeder", "power": "boilerPower", "pumpWater": "pumpCWUWorks",
-        "feeder": "feederWorks", "lighter": "lighterWorks"}
+        "feeder": "feederWorks", "lighter": "lighterWorks",
+        "powerKW": "boilerPowerKW"}
 KEYS.update(CFG.get("keys", {}))
 
 def call(url, headers, body=None):
