@@ -234,6 +234,7 @@ function render(d) {
   ordered().forEach(function (t) {
     var x = v[t[0]];
     if (hidden.indexOf(t[0]) >= 0 || (t[0] === 'power' && v.powerKW != null)) return;
+    if ($('econetOn').checked && (t[0] === 'power' || CARDS.some(function (c) { return c.slice(1).some(function (r) { return r[1] === t[0]; }); }))) return;
     var row = document.createElement('div'), icon = document.createElement('span'), a = document.createElement('dt'), b = document.createElement('dd');
     row.dataset.k = t[0];
     if (x == null) {
@@ -379,6 +380,12 @@ function econet(v) {
       if (r[3]) num.append(el('small', '', r[3]));
       if (r[0]) line.append(el('span', '', r[0]));
       line.append(num); card.append(line);
+      if (x != null && r[1] !== 'state' && tiles.some(function (t) { return t[0] === r[1]; })) {
+        line.tabIndex = 0; line.setAttribute('role', 'button'); line.style.cursor = 'pointer';
+        if (graphs.indexOf(r[1]) >= 0) line.style.outline = '2px solid var(--hot)';
+        line.onclick = function () { toggle(graphs, r[1], 'graphs'); };
+        line.onkeydown = function (e) { if (e.key === 'Enter') line.onclick(); };
+      }
     });
     card.append(el('p', '', c[0])); $('econet').append(card);
   });
