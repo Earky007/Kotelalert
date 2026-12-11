@@ -38,3 +38,9 @@ Na cron-job.org nastavit každých 5 minut `https://VAS-PROJEKT.vercel.app/api/i
 - Chyba historie grafu už neshodí celý `/api/status`; web může dál zobrazovat aktuální data.
 - Pokud ukládání vzorku selže, další odeslání Androidu se o jeho uložení pokusí znovu.
 - Původní ukládání vzorků po 5 minutách a při změně chodu kotle nebo čerpadel zůstává.
+
+## Úprava podle dat z regulátoru
+- Po nasazení je nutné na domácím Androidu udělat `git pull` a program spustit znovu.
+- Zobrazí se jen hodnoty, které regulátor posílá. Nově: odtahový ventilátor, cirkulační čerpadlo, nastavená teplota vody.
+- Lambda se dělí deseti, hodnota 255 u nastavené lambdy se považuje za nenastavenou.
+- Dřevo se pozná podle toho, že běží jen odtahový ventilátor. Při topení dřevem se nehlásí docházející palivo.

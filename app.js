@@ -18,7 +18,7 @@ var fields = { alarm: 'Alarmy regulátoru', high: 'Vysoká teplota od (°C)', cr
   supervision: 'Přechod do udržování', source: 'Změna paliva (pelety / dřevo)', start: 'Roztápění a provoz', stop: 'Zastavení a dohořívání' };
 var tiles = [['powerKW', '⚡', 'Výkon', ' kW'], ['fuelFlow', '🍂', 'Spotřeba', ' kg/h'], ['fanPower', '💨', 'Výkon ventilátoru', ' %'], ['flame', '🔆', 'Plamen', ' %'], ['setTemp', '🎯', 'Nastavená teplota', ' °C'], ['returnTemp', '↩️', 'Zpátečka', ' °C'], ['state', '📟', 'Stav kotle'], ['source', '🪵', 'Topí na'], ['water', '🚿', 'Teplota vody', ' °C'], ['flue', '♨️', 'Spaliny', ' °C'],
   ['temp', '🔥', 'Kotel', ' °C'], ['outside', '🌤️', 'Venku', ' °C'], ['feederTemp', '🌡️', 'Podavač', ' °C'], ['power', '⚡', 'Výkon', ' %'], ['fuel', '⛽', 'Palivo', ' %'],
-  ['fan', '🌀', 'Ventilátor'], ['feeder', '⚙️', 'Šnek'], ['lighter', '🔥', 'Zapalovač'], ['pump', '💧', 'Čerpadlo topení'], ['pumpWater', '🚰', 'Čerpadlo vody']];
+  ['fan', '🌀', 'Ventilátor'], ['feeder', '⚙️', 'Šnek'], ['lighter', '🔥', 'Zapalovač'], ['pump', '💧', 'Čerpadlo topení'], ['pumpWater', '🚰', 'Čerpadlo vody'], ['exhaustOn', '🌀', 'Odtahový ventilátor'], ['pumpCirc', '🔁', 'Cirkulační čerpadlo'], ['waterSet', '🎯', 'Nastavená teplota vody', ' °C']];
 
 async function api(body) {
   // v úsporném režimu se data pro grafy stahují jen jednou za 5 minut
@@ -113,7 +113,7 @@ function charts() {
     head.textContent = t[2] + ': zatím nejsou data';
     if (!data.length) return;
     var v = data.map(function (s) { return s[k]; }), min = Math.min.apply(null, v), max = Math.max.apply(null, v), unit = t[3] || '';
-    var onOff = ['fan', 'feeder', 'lighter', 'pump', 'pumpWater'].indexOf(k) >= 0;
+    var onOff = ['fan', 'feeder', 'lighter', 'pump', 'pumpWater', 'exhaustOn', 'pumpCirc'].indexOf(k) >= 0;
     head.textContent = t[2] + (onOff ? ': běží ' + Math.round(100 * v.reduce(function (a, b) { return a + b; }) / v.length) + ' % vzorků'
       : ': min ' + min + unit + ', max ' + max + unit + ', teď ' + v[v.length - 1] + unit) + ' (' + w.label + ')';
     // osa Y vlevo, čas dole; u zapnuto/vypnuto je rozsah 0 až 1
@@ -245,13 +245,7 @@ function render(d) {
     if ($('econetOn').checked && (t[0] === 'power' || CARDS.some(function (c) { return c.slice(1).some(function (r) { return r[1] === t[0]; }); }))) return;
     var row = document.createElement('div'), icon = document.createElement('span'), a = document.createElement('dt'), b = document.createElement('dd');
     row.dataset.k = t[0];
-    if (x == null) {
-      // regulátor hodnotu neposlal: dlaždice zůstane, jen je označená a bez grafu
-      row.className = 'nodata'; row.title = 'Regulátor tuto hodnotu zatím neposlal';
-      icon.textContent = t[1]; a.textContent = t[2]; b.textContent = 'bez dat';
-      place(row, t[0], icon, a, b);
-      return;
-    }
+    if (x == null) return; // co regulátor neposílá, to se nezobrazuje
     icon.textContent = t[0] === 'source' ? (x.indexOf('dřevo') === 0 ? '🌲' : '🌰') : t[1];
     a.textContent = t[2];
     b.textContent = typeof x === 'boolean' ? (x ? 'běží' : 'stojí') : x + (t[3] || '');
@@ -374,16 +368,17 @@ var CARDS = [['Režim kotle', ['', 'state', '']], ['Výkon kotle', ['⚡', 'powe
   ['Spotřeba paliva', ['⚙️', 'fuelFlow', 'kg/h', 'Podavač', 1]], ['Výkon ventilátoru', ['🌀', 'fanPower', '%', 'Ventilátor']], ['Plamen', ['🔥', 'flame', '%', 'Plamen']],
   ['Teplota spalin', ['🌡️', 'flue', '°C', 'Aktuální', 1]], ['Lambda, hladina kyslíku', ['', 'lambdaSet', '%', 'Nastaveno', 1], ['', 'lambda', '%', 'Aktuální', 1]],
   ['Teplota kotle', ['🌡️', 'setTemp', '°C', 'Nastavená'], ['🌡️', 'temp', '°C', 'Aktuální', 1]], ['Teplota podavače', ['🌡️', 'feederTemp', '°C', 'Aktuální', 1]],
-  ['Odtahový ventilátor', ['🌀', 'exhaust', '%', 'Ventilátor']]];
+  ['Odtahový ventilátor', ['🌀', 'exhaustOn', '', 'Ventilátor']]];
 function econet(v) {
   var on = localStorage.getItem(P + 'econet') === '1', box = $('econet');
   $('econetOn').checked = on; box.hidden = !on; box.textContent = '';
   if (!on) return;
   var el = function (tag, cls, text) { var e = document.createElement(tag); e.className = cls; e.textContent = text; return e; };
   CARDS.forEach(function (c) {
+    if (c.slice(1).every(function (r) { return v[r[1]] == null; })) return;
     var card = el('div', 'ec', '');
     c.slice(1).forEach(function (r) {
-      var x = v[r[1]], line = el('div', 'ev', ''), num = el('div', r[1] === 'state' ? 'es' : 'en', x == null ? '---' : r[4] && typeof x === 'number' ? x.toFixed(r[4]) : x);
+      var x = v[r[1]], line = el('div', 'ev', ''), num = el('div', r[1] === 'state' ? 'es' : 'en', x == null ? '---' : typeof x === 'boolean' ? (x ? 'běží' : 'stojí') : r[4] && typeof x === 'number' ? x.toFixed(r[4]) : x);
       if (x != null && r[2]) num.append(el('sup', '', r[2]));
       if (r[3]) num.append(el('small', '', r[3]));
       if (r[0]) line.append(el('span', '', r[0]));

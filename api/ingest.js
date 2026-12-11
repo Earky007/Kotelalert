@@ -9,6 +9,12 @@ module.exports = async (req, res) => {
   let newAlarm;
   if (req.method === 'POST' && req.body && req.body.ok) {
     run.values = req.body.values || {};
+    const v = run.values;
+    // lambda chodí v desetinách procenta, 255 = nenastaveno
+    if (typeof v.lambda === 'number') v.lambda /= 10;
+    if (v.lambdaSet === 255) delete v.lambdaSet; else if (typeof v.lambdaSet === 'number') v.lambdaSet /= 10;
+    // na dřevo hlásí regulátor 0 kW, ale výkon v % posílá
+    if (v.powerKW === 0 && v.power > 0) delete v.powerKW;
     run.seen = Date.now();
     const alarms = req.body.alarms || [];
     const latest = alarms[0] ? alarms[0].fromDate + ' ' + alarms[0].code : '';
@@ -21,7 +27,7 @@ module.exports = async (req, res) => {
   if (req.method === 'POST' && req.body && req.body.ok) {
     // r: 0 nejede, 1 pelety, 2 dřevo, 3 udržování
     const m = run.values.mode, wood = String(run.values.source).startsWith('dřevo');
-    const r = m === 17 ? 2 : [4, 18, 20].includes(m) ? 3 : [2, 3, 12].includes(m) ? 1 : m === 23 ? (wood ? 2 : 1) : 0;
+    const r = m === 17 ? 2 : [4, 18, 20].includes(m) ? 3 : [2, 3, 12].includes(m) ? (wood ? 2 : 1) : m === 23 ? (wood ? 2 : 1) : 0;
     // čerpadla: změna stavu topení nebo vody (zapnuto/vypnuto)
     const pp = (run.values.pump ? 1 : 0) + (run.values.pumpWater ? 2 : 0);
     const pumpChanged = run.pp !== undefined && pp !== run.pp;

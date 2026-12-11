@@ -13,7 +13,8 @@ KEYS = {"temp": "tempCO", "water": "tempCWU", "flue": "tempFlueGas", "outside": 
         # odhadnuté názvy pro ecoMAX960D, ověř přes --test; změna jde i v config.json v "keys"
         "fuelFlow": "fuelStream", "fanPower": "fanPower", "flame": "flame",
         "setTemp": "tempCOSet",
-        "lambda": "lambdaLevel", "lambdaSet": "lambdaSet", "exhaust": "fanPowerExhaust", "returnTemp": "tempBack"}
+        "lambda": "lambdaLevel", "lambdaSet": "lambdaSet", "exhaust": "fanPowerExhaust", "returnTemp": "tempBack",
+        "exhaustOn": "fan2ExhaustWorks", "pumpCirc": "pumpCirculationWorks", "waterSet": "tempCWUSet"}
 KEYS.update(CFG.get("keys", {}))
 
 def call(url, headers, body=None):
