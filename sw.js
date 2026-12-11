@@ -2,7 +2,7 @@ self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 // vzhled oznámení: barevná ikona podle druhu události
 const KINDS = [[/Porucha|Alarm/, 'alarm', '🚨'], [/Kritická/, 'alarm', '🔥'], [/Vysoká/, 'hot', '🌡️'], [/Nízká/, 'cold', '❄️'],
-  [/palivo/, 'fuel', '⛽'], [/není dostupný/, 'offline', '📡'], [/pořádku/, 'ok', '✅']];
+  [/palivo/, 'fuel', '⛽'], [/není dostupný/, 'offline', '📡'], [/pořádku/, 'ok', '✅'], [/dvířka|dvířek|otevřená dvířka/i, 'alarm', '🚪']];
 self.addEventListener('push', e => {
   const d = e.data.json();
   const k = KINDS.find(x => x[0].test(d.title)) || [null, 'flame', '♨️'];

@@ -13,7 +13,7 @@ if (profile && !localStorage.getItem('ka.migrated')) {
   localStorage.setItem('ka.migrated', '1');
 }
 var pass = localStorage.getItem('ka.pass') || '', key, filled = false;
-var popupTimer = null, lastPopupState = null, lastPopupDoor = null;
+var lastPopupState = null, lastPopupDoor = null, alertAudio = null;
 var fields = { alarm: 'Alarmy regulátoru', high: 'Vysoká teplota od (°C)', critical: 'Kritická teplota od (°C)', low: 'Nízká teplota do (°C)',
   fuel: 'Palivo pod (%)', offline: 'Nedostupný po (min)', repeat: 'Opakovat kritické po (min)', quiet: 'V noci jen kritické',
   supervision: 'Přechod do udržování', door: 'Dvířka otevřená déle než 2 min', source: 'Změna paliva (pelety / dřevo)', start: 'Roztápění a provoz', stop: 'Zastavení a dohořívání' };
@@ -210,34 +210,72 @@ function tabletPopupAllowed() {
   var h = new Date().getHours();
   return h >= 6 && h < 20;
 }
-function showPopup(title, body) {
+function playAlertSound() {
+  try {
+    if (!alertAudio) { alertAudio = new Audio('/door-alert.wav'); alertAudio.volume = 0.8; }
+    alertAudio.currentTime = 0;
+    var p = alertAudio.play();
+    if (p && p.catch) p.catch(function () {});
+  } catch (e) {}
+}
+function showPopup(title, body, sound) {
   if (!tabletPopupAllowed()) return;
-  var box = $('alertPopup'), titleEl = $('alertPopupTitle'), bodyEl = $('alertPopupBody');
+  var container = $('alertPopup');
+  if (!container) return;
+
+  // Každé nové upozornění je vlastní popup. Starší popup zůstává na obrazovce.
+  var card = document.createElement('div');
+  card.className = 'alert-popup-card';
+  card.setAttribute('role', 'alertdialog');
+  card.setAttribute('aria-modal', 'false');
+
+  var close = document.createElement('button');
+  close.className = 'alert-popup-close';
+  close.type = 'button';
+  close.setAttribute('aria-label', 'Zavřít upozornění');
+  close.textContent = '✕';
+
+  var titleEl = document.createElement('div');
+  titleEl.className = 'alert-popup-title';
   titleEl.textContent = title;
+
+  var bodyEl = document.createElement('div');
+  bodyEl.className = 'alert-popup-body';
   bodyEl.textContent = body;
-  box.hidden = false;
-  box.setAttribute('aria-hidden', 'false');
-  clearTimeout(popupTimer);
-  popupTimer = setTimeout(hidePopup, 60000);
+
+  var small = document.createElement('small');
+  small.textContent = 'Upozornění se samo zavře za 60 sekund.';
+
+  card.append(close, titleEl, bodyEl, small);
+  container.appendChild(card);
+  container.hidden = false;
+  container.setAttribute('aria-hidden', 'false');
+
+  var timer = setTimeout(function () { removePopup(); }, 60000);
+  function removePopup() {
+    clearTimeout(timer);
+    if (card.parentNode) card.parentNode.removeChild(card);
+    if (!container.children.length) {
+      container.hidden = true;
+      container.setAttribute('aria-hidden', 'true');
+    }
+  }
+  close.addEventListener('click', removePopup);
+
+  if (sound !== false) playAlertSound();
 }
-function hidePopup() {
-  var box = $('alertPopup');
-  if (!box) return;
-  box.hidden = true;
-  box.setAttribute('aria-hidden', 'true');
-  clearTimeout(popupTimer);
-  popupTimer = null;
-}
+
 function maybePopup(d) {
   var v = d.values || {};
   var state = v.state || '';
-  var doorOpen = v.door === 1 || v.mode === 24;
-  if (lastPopupState !== null && state && state !== lastPopupState) {
-    showPopup('Změna stavu kotle', 'Kotel je nyní: ' + state);
+  var doorOpen = v.door === 1 || v.mode === 24 || state === 'Otevřená dvířka';
+  // Režim 24 / stav "Otevřená dvířka" je vlastní stav dvířek, ne obecná změna stavu.
+  var doorState = doorOpen ? 'Otevřená dvířka' : 'Dvířka zavřená';
+  if (lastPopupState !== null && state && state !== lastPopupState && state !== 'Otevřená dvířka' && lastPopupState !== 'Otevřená dvířka') {
+    showPopup('Změna stavu kotle', 'Kotel je nyní: ' + state, true);
   }
   if (lastPopupDoor !== null && doorOpen !== lastPopupDoor) {
-    showPopup(doorOpen ? '🚪 Otevřená dvířka' : '🚪 Dvířka zavřená',
-      doorOpen ? 'Dvířka kotle byla otevřena.' : 'Dvířka kotle jsou zase zavřená.');
+    showPopup(doorState, doorOpen ? 'Dvířka kotle byla otevřena.' : 'Dvířka kotle jsou zase zavřená.', true);
   }
   lastPopupState = state;
   lastPopupDoor = doorOpen;
@@ -316,7 +354,6 @@ function form(s) {
   $('settings').append(hint, b);
 }
 function say(t) { $('msg').textContent = t; }
-$('alertPopupClose').onclick = hidePopup;
 function refresh(body, ok) { return api(body).then(function (d) { render(d); say(ok || ''); }).catch(function (e) { say(e.message); }); }
 
 $('login').onsubmit = function (e) { e.preventDefault(); pass = $('pass').value; localStorage.setItem('ka.pass', pass); refresh(); };
