@@ -15,7 +15,7 @@ if (profile && !localStorage.getItem('ka.migrated')) {
 var pass = localStorage.getItem('ka.pass') || '', key, filled = false;
 var fields = { alarm: 'Alarmy regulátoru', high: 'Vysoká teplota od (°C)', critical: 'Kritická teplota od (°C)', low: 'Nízká teplota do (°C)',
   fuel: 'Palivo pod (%)', offline: 'Nedostupný po (min)', repeat: 'Opakovat kritické po (min)', quiet: 'V noci jen kritické',
-  supervision: 'Přechod do udržování', source: 'Změna paliva (pelety / dřevo)', start: 'Roztápění a provoz', stop: 'Zastavení a dohořívání' };
+  supervision: 'Přechod do udržování', door: 'Dvířka otevřená déle než 2 min', source: 'Změna paliva (pelety / dřevo)', start: 'Roztápění a provoz', stop: 'Zastavení a dohořívání' };
 var tiles = [['powerKW', '⚡', 'Výkon', ' kW'], ['fuelFlow', '🍂', 'Spotřeba', ' kg/h'], ['fanPower', '💨', 'Výkon ventilátoru', ' %'], ['flame', '🔆', 'Plamen', ' %'], ['setTemp', '🎯', 'Nastavená teplota', ' °C'], ['returnTemp', '↩️', 'Zpátečka', ' °C'], ['state', '📟', 'Stav kotle'], ['source', '🪵', 'Topí na'], ['water', '🚿', 'Teplota vody', ' °C'], ['flue', '♨️', 'Spaliny', ' °C'],
   ['temp', '🔥', 'Kotel', ' °C'], ['outside', '🌤️', 'Venku', ' °C'], ['feederTemp', '🌡️', 'Podavač', ' °C'], ['power', '⚡', 'Výkon', ' %'], ['fuel', '⛽', 'Palivo', ' %'],
   ['fan', '🌀', 'Ventilátor'], ['feeder', '⚙️', 'Šnek'], ['lighter', '🔥', 'Zapalovač'], ['pump', '💧', 'Čerpadlo topení'], ['pumpWater', '🚰', 'Čerpadlo vody'], ['exhaust', '🌀', 'Výkon odtahu', ' %'], ['exhaustOn', '🌀', 'Odtahový ventilátor'], ['pumpCirc', '🔁', 'Cirkulační čerpadlo'], ['waterSet', '🎯', 'Nastavená teplota vody', ' °C']];
@@ -370,6 +370,8 @@ var CARDS = [['Režim kotle', ['', 'state', '']], ['Výkon kotle', ['⚡', 'powe
   ['Teplota kotle', ['🌡️', 'setTemp', '°C', 'Nastavená'], ['🌡️', 'temp', '°C', 'Aktuální', 1]], ['Teplota podavače', ['🌡️', 'feederTemp', '°C', 'Aktuální', 1]],
   ['Odtahový ventilátor', ['🌀', 'exhaustOn', '', 'Ventilátor']]];
 function econet(v) {
+  // při topení dřevem kotel kW neposílá, ale výkon v % ano
+  CARDS[1] = ['Výkon kotle', v.powerKW == null && v.power != null ? ['⚡', 'power', '%', 'Výkon'] : ['⚡', 'powerKW', 'kW', '', 1]];
   CARDS[CARDS.length - 1] = ['Odtahový ventilátor', v.exhaust != null ? ['🌀', 'exhaust', '%', 'Ventilátor'] : ['🌀', 'exhaustOn', '', 'Ventilátor']];
   var on = localStorage.getItem(P + 'econet') === '1', box = $('econet');
   $('econetOn').checked = on; box.hidden = !on; box.textContent = '';
