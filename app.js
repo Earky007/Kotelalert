@@ -18,7 +18,7 @@ var fields = { alarm: 'Alarmy regulátoru', high: 'Vysoká teplota od (°C)', cr
   supervision: 'Přechod do udržování', source: 'Změna paliva (pelety / dřevo)', start: 'Roztápění a provoz', stop: 'Zastavení a dohořívání' };
 var tiles = [['powerKW', '⚡', 'Výkon', ' kW'], ['fuelFlow', '🍂', 'Spotřeba', ' kg/h'], ['fanPower', '💨', 'Výkon ventilátoru', ' %'], ['flame', '🔆', 'Plamen', ' %'], ['setTemp', '🎯', 'Nastavená teplota', ' °C'], ['returnTemp', '↩️', 'Zpátečka', ' °C'], ['state', '📟', 'Stav kotle'], ['source', '🪵', 'Topí na'], ['water', '🚿', 'Teplota vody', ' °C'], ['flue', '♨️', 'Spaliny', ' °C'],
   ['temp', '🔥', 'Kotel', ' °C'], ['outside', '🌤️', 'Venku', ' °C'], ['feederTemp', '🌡️', 'Podavač', ' °C'], ['power', '⚡', 'Výkon', ' %'], ['fuel', '⛽', 'Palivo', ' %'],
-  ['fan', '🌀', 'Ventilátor'], ['feeder', '⚙️', 'Šnek'], ['lighter', '🔥', 'Zapalovač'], ['pump', '💧', 'Čerpadlo topení'], ['pumpWater', '🚰', 'Čerpadlo vody'], ['exhaustOn', '🌀', 'Odtahový ventilátor'], ['pumpCirc', '🔁', 'Cirkulační čerpadlo'], ['waterSet', '🎯', 'Nastavená teplota vody', ' °C']];
+  ['fan', '🌀', 'Ventilátor'], ['feeder', '⚙️', 'Šnek'], ['lighter', '🔥', 'Zapalovač'], ['pump', '💧', 'Čerpadlo topení'], ['pumpWater', '🚰', 'Čerpadlo vody'], ['exhaust', '🌀', 'Výkon odtahu', ' %'], ['exhaustOn', '🌀', 'Odtahový ventilátor'], ['pumpCirc', '🔁', 'Cirkulační čerpadlo'], ['waterSet', '🎯', 'Nastavená teplota vody', ' °C']];
 
 async function api(body) {
   // v úsporném režimu se data pro grafy stahují jen jednou za 5 minut
@@ -370,6 +370,7 @@ var CARDS = [['Režim kotle', ['', 'state', '']], ['Výkon kotle', ['⚡', 'powe
   ['Teplota kotle', ['🌡️', 'setTemp', '°C', 'Nastavená'], ['🌡️', 'temp', '°C', 'Aktuální', 1]], ['Teplota podavače', ['🌡️', 'feederTemp', '°C', 'Aktuální', 1]],
   ['Odtahový ventilátor', ['🌀', 'exhaustOn', '', 'Ventilátor']]];
 function econet(v) {
+  CARDS[CARDS.length - 1] = ['Odtahový ventilátor', v.exhaust != null ? ['🌀', 'exhaust', '%', 'Ventilátor'] : ['🌀', 'exhaustOn', '', 'Ventilátor']];
   var on = localStorage.getItem(P + 'econet') === '1', box = $('econet');
   $('econetOn').checked = on; box.hidden = !on; box.textContent = '';
   if (!on) return;

@@ -13,6 +13,8 @@ module.exports = async (req, res) => {
     // lambda chodí v desetinách procenta, 255 = nenastaveno
     if (typeof v.lambda === 'number') v.lambda /= 10;
     if (v.lambdaSet === 255) delete v.lambdaSet; else if (typeof v.lambdaSet === 'number') v.lambdaSet /= 10;
+    // kyslík z regParamsData je už v %, bez dělení
+    if (typeof v.oxygen === 'number') { v.lambda = v.oxygen; delete v.oxygen; }
     // na dřevo hlásí regulátor 0 kW, ale výkon v % posílá
     if (v.powerKW === 0 && v.power > 0) delete v.powerKW;
     run.seen = Date.now();

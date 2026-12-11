@@ -16,6 +16,11 @@ KEYS = {"temp": "tempCO", "water": "tempCWU", "flue": "tempFlueGas", "outside": 
         "lambda": "lambdaLevel", "lambdaSet": "lambdaSet", "exhaust": "fanPowerExhaust", "returnTemp": "tempBack",
         "exhaustOn": "fan2ExhaustWorks", "pumpCirc": "pumpCirculationWorks", "waterSet": "tempCWUSet"}
 KEYS.update(CFG.get("keys", {}))
+# čísla položek v /econet/regParamsData (ověřeno podle výpisu z kotle a ecoNET24); hodnoty jsou už v %, kW, kg/h
+IDS = {"fanPower": "1795", "exhaust": "69", "flame": "37", "powerKW": "1793", "fuelFlow": "73", "oxygen": "146"}
+# záloha, když tyto hodnoty chybí v regParams
+IDS_FALLBACK = {"feederTemp": "1026", "temp": "1024", "flue": "1030", "outside": "1027", "water": "1025", "returnTemp": "47"}
+IDS.update(CFG.get("ids", {}))
 
 def call(url, headers, body=None):
     req = urllib.request.Request(url, data=body, headers=headers)
@@ -34,6 +39,18 @@ def read():
             v = round(v, 1)
         if v is not None and v != 999:  # 999 = nepřipojené čidlo
             values[name] = v
+    try:
+        data = econet("regParamsData")["data"]
+        for name, i in IDS.items():
+            v = data.get(i)
+            if isinstance(v, (int, float)) and not isinstance(v, bool):
+                values[name] = round(v, 1) if isinstance(v, float) else v
+        for name, i in IDS_FALLBACK.items():
+            v = data.get(i)
+            if name not in values and isinstance(v, (int, float)) and not isinstance(v, bool):
+                values[name] = round(v, 1)
+    except Exception as e:
+        print("regParamsData:", e)
     # ze sysParams se posílají jen alarmy, jinak obsahuje hesla
     alarms = econet("sysParams").get("alarms") or []
     return curr, {"ok": True, "values": values, "alarms": alarms[:10]}
