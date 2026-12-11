@@ -268,20 +268,18 @@ function showPopup(title, body, sound) {
 function maybePopup(d) {
   var v = d.values || {};
   var state = v.state || '';
-  // Pokud čidlo poslalo stav, je rozhodující; režim 24 použij jen bez údaje čidla.
-  var doorOpen = typeof v.door === 'number'
-    ? v.door === 1
-    : (v.mode === 24 || state === 'Otevřená dvířka');
-  // Režim 24 / stav "Otevřená dvířka" je vlastní stav dvířek, ne obecná změna stavu.
-  var doorState = doorOpen ? 'Otevřená dvířka' : 'Dvířka zavřená';
+  // Otevření/zavření lze potvrdit pouze skutečnou hodnotou čidla.
+  // Režim 24 ani text stavu nesmí při chybějícím čidle vyvolat falešný poplach.
+  var doorOpen = typeof v.door === 'number' ? v.door === 1 : null;
+  var doorState = doorOpen === true ? 'Otevřená dvířka' : 'Dvířka zavřená';
   if (lastPopupState !== null && state && state !== lastPopupState && state !== 'Otevřená dvířka' && lastPopupState !== 'Otevřená dvířka') {
     showPopup('Změna stavu kotle', 'Kotel je nyní: ' + state, true);
   }
-  if (lastPopupDoor !== null && doorOpen !== lastPopupDoor) {
+  if (doorOpen !== null && lastPopupDoor !== null && doorOpen !== lastPopupDoor) {
     showPopup(doorState, doorOpen ? 'Dvířka kotle byla otevřena.' : 'Dvířka kotle jsou zase zavřená.', true);
   }
   lastPopupState = state;
-  lastPopupDoor = doorOpen;
+  if (doorOpen !== null) lastPopupDoor = doorOpen;
 }
 function render(d) {
   if (d.samples) samplesAt = Date.now(); else if (last && last.samples) d.samples = last.samples; else d.samples = [];
