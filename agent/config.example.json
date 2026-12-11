@@ -4,5 +4,9 @@
   "econet_password": "HESLO_K_ECONETU",
   "server": "https://VAS-PROJEKT.vercel.app",
   "token": "STEJNY_JAKO_AGENT_TOKEN",
-  "interval": 30
+  "interval": 30,
+  "door_ids": [
+    "80",
+    "87"
+  ]
 }

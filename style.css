@@ -102,3 +102,13 @@ header #now.chosen{border-color:#fff}
 .plot{position:relative;padding-left:3.4rem}
 .spark .plot svg{height:70px}
 .plot span{position:absolute;left:0;width:3.2rem;text-align:right;transform:translateY(-50%);font-size:.6rem;white-space:nowrap}
+
+/* Dočasné upozornění přímo na obrazovce. Je zavíratelné a po 60 s zmizí samo. */
+.alert-popup[hidden]{display:none}
+.alert-popup{position:fixed;inset:0;z-index:9999;display:flex;align-items:flex-start;justify-content:center;padding:1rem;pointer-events:none;background:rgba(0,0,0,.28)}
+.alert-popup-card{position:relative;width:min(34rem,calc(100vw - 2rem));margin-top:5vh;padding:1.2rem 3.2rem 1.1rem 1.2rem;background:var(--card);color:var(--fg);border:3px solid var(--hot);border-radius:16px;box-shadow:0 12px 40px #0008;pointer-events:auto}
+.alert-popup-title{font-size:1.35rem;font-weight:800;margin-bottom:.45rem}
+.alert-popup-body{font-size:1.05rem;margin-bottom:.6rem}
+.alert-popup-card small{opacity:.7}
+.alert-popup-close{position:absolute;right:.6rem;top:.6rem;width:2.4rem;height:2.4rem;padding:0;border-radius:50%;font-size:1.25rem;line-height:1}
+@media(min-width:600px){.alert-popup-card{margin-top:3vh}}

@@ -52,6 +52,14 @@
       <form id="settings"></form></section>
   </div>
 </main>
+<div id="alertPopup" class="alert-popup" hidden aria-hidden="true" role="alertdialog" aria-modal="false">
+  <div class="alert-popup-card">
+    <button id="alertPopupClose" class="alert-popup-close" type="button" aria-label="Zavřít upozornění">✕</button>
+    <div id="alertPopupTitle" class="alert-popup-title"></div>
+    <div id="alertPopupBody" class="alert-popup-body"></div>
+    <small>Upozornění se samo zavře za 60 sekund.</small>
+  </div>
+</div>
 <p id="msg" role="status"></p>
 <script src="/app.js"></script>
 </body></html>
