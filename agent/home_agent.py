@@ -49,10 +49,16 @@ def read():
             v = data.get(i)
             if name not in values and isinstance(v, (int, float)) and not isinstance(v, bool):
                 values[name] = round(v, 1)
-        # dvířka: hlášení "Otevřena dvířka kotle" (80, 87); ověř při otevřených dvířkách, změna jde v config.json v "door_ids"
-        flags = [data.get(i) for i in CFG.get("door_ids", ["80", "87"])]
-        if any(isinstance(f, bool) for f in flags):
-            values["door"] = 1 if any(f is True for f in flags) else 0
+        # Dvířka: podle porovnání reálných dat kotle.
+        # OTEVŘENO  = 178 == 1 AND 181 == 0
+        # ZAVŘENO   = 178 == 4 AND 181 == 8
+        # Nepoužíváme jednotlivé hodnoty samostatně, protože by mohly způsobit falešné otevření.
+        door_178 = data.get("178")
+        door_181 = data.get("181")
+        if door_178 == 1 and door_181 == 0:
+            values["door"] = 1
+        elif door_178 == 4 and door_181 == 8:
+            values["door"] = 0
     except Exception as e:
         print("regParamsData:", e)
     # ze sysParams se posílají jen alarmy, jinak obsahuje hesla

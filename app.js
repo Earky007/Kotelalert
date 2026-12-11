@@ -268,7 +268,10 @@ function showPopup(title, body, sound) {
 function maybePopup(d) {
   var v = d.values || {};
   var state = v.state || '';
-  var doorOpen = v.door === 1 || v.mode === 24 || state === 'Otevřená dvířka';
+  // Pokud čidlo poslalo stav, je rozhodující; režim 24 použij jen bez údaje čidla.
+  var doorOpen = typeof v.door === 'number'
+    ? v.door === 1
+    : (v.mode === 24 || state === 'Otevřená dvířka');
   // Režim 24 / stav "Otevřená dvířka" je vlastní stav dvířek, ne obecná změna stavu.
   var doorState = doorOpen ? 'Otevřená dvířka' : 'Dvířka zavřená';
   if (lastPopupState !== null && state && state !== lastPopupState && state !== 'Otevřená dvířka' && lastPopupState !== 'Otevřená dvířka') {
