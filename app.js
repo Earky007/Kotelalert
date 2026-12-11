@@ -447,7 +447,7 @@ if (!profile) { $('login').hidden = true; $('profiles').hidden = false; }
 
 // přehled jako v ecoNET: každá karta je [název, [ikona, klíč, jednotka, popisek, desetinná místa], ...]
 var CARDS = [['Režim kotle', ['', 'state', '']], ['Výkon kotle', ['⚡', 'powerKW', 'kW', '', 1]], ['Hladina paliva', ['⛽', 'fuel', '%', 'Palivo']],
-  ['Spotřeba paliva', ['⚙️', 'fuelFlow', 'kg/h', 'Podavač', 1]], ['Výkon ventilátoru', ['🌀', 'fanPower', '%', 'Ventilátor']], ['Plamen', ['🔥', 'flame', '%', 'Plamen']],
+  ['Spotřeba paliva', ['⚙️', 'fuelFlow', 'kg/h', 'Podavač', 1]], ['Plamen', ['🔥', 'flame', '%', 'Plamen']],
   ['Teplota spalin', ['🌡️', 'flue', '°C', 'Aktuální', 1]], ['Lambda, hladina kyslíku', ['', 'lambdaSet', '%', 'Nastaveno', 1], ['', 'lambda', '%', 'Aktuální', 1]],
   ['Teplota kotle', ['🌡️', 'setTemp', '°C', 'Nastavená'], ['🌡️', 'temp', '°C', 'Aktuální', 1]], ['Teplota podavače', ['🌡️', 'feederTemp', '°C', 'Aktuální', 1]],
   ['Odtahový ventilátor', ['🌀', 'exhaustOn', '', 'Ventilátor']]];
@@ -459,7 +459,14 @@ function econet(v) {
   $('econetOn').checked = on; box.hidden = !on; box.textContent = '';
   if (!on) return;
   var el = function (tag, cls, text) { var e = document.createElement(tag); e.className = cls; e.textContent = text; return e; };
+  // Při topení dřevem skryjeme pouze údaje určené pro peletový podavač.
+  // Režim určujeme z aktuálního stavu i zdroje paliva, protože některé
+  // regulátory posílají jen jednu z těchto hodnot.
+  var woodText = [v.state, v.source].filter(function (x) { return x != null; }).join(' ').toLocaleLowerCase('cs-CZ');
+  var woodMode = /dřevo|drevo|wood/.test(woodText);
+  var woodOnlyHidden = ['Hladina paliva', 'Spotřeba paliva', 'Teplota podavače'];
   CARDS.forEach(function (c) {
+    if (woodMode && woodOnlyHidden.indexOf(c[0]) >= 0) return;
     if (c.slice(1).every(function (r) { return v[r[1]] == null; })) return;
     var card = el('div', 'ec', '');
     c.slice(1).forEach(function (r) {
