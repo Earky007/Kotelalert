@@ -22,7 +22,7 @@
   <div id="econet" hidden></div>
   <dl id="values"></dl>
   <p id="ranges"><button data-h="1">1 hodina</button> <button data-h="6">6 hodin</button> <button data-h="24">24 hodin</button></p>
-  <details><summary>Vlastní čas a časové značky</summary>
+  <details id="timeControls"><summary>Vlastní čas a časové značky</summary>
     <label class="slide">Od <b id="odText"></b><input id="od" type="range" min="0" max="288" value="216"></label>
     <label class="slide">Do <b id="doText"></b><input id="do" type="range" min="0" max="288" value="288"></label>
     <label class="slide">Časové značky ve všech grafech po <b id="stepText">automaticky</b><input id="step" type="range" min="0" max="4" value="0"></label>
@@ -43,10 +43,15 @@
   </details>
   <p><label><input id="eco" type="checkbox"> Úsporný režim jen na tomto zařízení (obnova po 60 s)</label></p>
   <details><summary>Vybrat a seřadit dlaždice</summary><p>Zaškrtnutím dlaždici zobrazíte nebo skryjete. Úchytem ⠿ ji přetáhnete na jiné místo.</p><p><label><input id="econetOn" type="checkbox"> 🖥️ Přehled jako v ecoNET</label></p><div id="pick"></div><p><button id="resetOrder" type="button">Výchozí pořadí</button></p></details>
-  <p>Klepnutím na dlaždici zobrazíte nebo skryjete její graf. Pořadí změníte v nabídce Vybrat a seřadit dlaždice.</p>
+  <p id="graphHint">Klepnutím na dlaždici zobrazíte nebo skryjete její graf. Pořadí změníte v nabídce Vybrat a seřadit dlaždice.</p>
   <div class="cols">
     <section><h2>Aktivní alarmy</h2><ul id="alarms"></ul><h2>Historie</h2><ul id="history"></ul></section>
     <section><h2>Nastavení upozornění</h2><p>Platí jen pro tento telefon.</p>
+      <div id="displayScale" class="display-scale">
+        <label for="uiScale">Celkové měřítko zobrazení: <b id="uiScaleValue">100 %</b></label>
+        <input id="uiScale" type="range" min="80" max="120" step="5" value="100" aria-label="Celkové měřítko zobrazení">
+        <div class="scale-marks"><span>80 %</span><span>100 %</span><span>120 %</span></div>
+      </div>
       <p id="notifyState"></p>
       <button id="notify">Zapnout na tomto zařízení</button> <button id="test">Poslat test</button>
       <form id="settings"></form></section>

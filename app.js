@@ -103,6 +103,7 @@ function redraw() {
 var scrolls = {};
 function charts() {
   $('charts').textContent = '';
+  if (document.body.classList.contains('simple-mode')) return;
   var w = period(), from = w.from;
   ordered().forEach(function (t) {
     var k = t[0];
@@ -156,6 +157,8 @@ function charts() {
 var RUN = [['Nejede', '⏸️', '#8a979d'], ['Jede na pelety', '🌰', '#d9831f'], ['Jede na dřevo', '🌲', '#2f8f4e'], ['Udržování', '♨️', '#4a78c2']];
 function clock(t) { return new Date(t).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' }); }
 function runChart() {
+  $('run').textContent = '';
+  if (document.body.classList.contains('simple-mode')) return;
   var old = $('run').querySelector('.scroll');
   var pos = old && old.scrollLeft < old.scrollWidth - old.clientWidth - 5 ? old.scrollLeft : null;
   $('run').textContent = '';
@@ -465,7 +468,7 @@ function econet(v) {
       if (r[3]) num.append(el('small', '', r[3]));
       if (r[0]) line.append(el('span', '', r[0]));
       line.append(num); card.append(line);
-      if (r[1] !== 'state') card.append(spark(r[1], r[2]));
+      if (r[1] !== 'state' && !document.body.classList.contains('simple-mode')) card.append(spark(r[1], r[2]));
       if (x != null && r[1] !== 'state' && tiles.some(function (t) { return t[0] === r[1]; })) {
         line.tabIndex = 0; line.setAttribute('role', 'button'); line.style.cursor = 'pointer';
         if (graphs.indexOf(r[1]) >= 0) line.style.outline = '2px solid var(--hot)';
@@ -505,10 +508,25 @@ function spark(k, unit) {
 // přepínač velikosti: větší původní formát (výchozí) nebo kompaktní, pamatuje se na zařízení
 function size(big) {
   $('compact').disabled = big;
-  $('size').textContent = big ? '🔎 Zmenšit zobrazení' : '🔍 Zvětšit zobrazení';
+  document.body.classList.toggle('simple-mode', !big);
+  $('size').textContent = big ? 'Zjednodušit zobrazení' : 'Plné zobrazení';
   $('size').onclick = function () { localStorage.setItem('ka.big', big ? '0' : '1'); size(!big); if (last) render(last); };
 }
 size(localStorage.getItem('ka.big') !== '0');
+
+// Celkové měřítko uživatelského rozhraní; ukládá se pouze v tomto prohlížeči.
+function applyUiScale(value) {
+  var n = Math.max(80, Math.min(120, Number(value) || 100));
+  document.documentElement.style.zoom = String(n / 100);
+  $('uiScale').value = String(n);
+  $('uiScaleValue').textContent = n + ' %';
+}
+var savedUiScale = Number(localStorage.getItem('ka.uiScale')) || 100;
+applyUiScale(savedUiScale);
+$('uiScale').oninput = function () {
+  applyUiScale(this.value);
+  localStorage.setItem('ka.uiScale', this.value);
+};
 // kulaté hodnoty pro vodorovné čáry grafu, zhruba "count" dílků
 function scale(min, max, count) {
   if (min === max) { max = min + 1; if (min > 0) min -= 1; }

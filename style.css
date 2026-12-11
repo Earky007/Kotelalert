@@ -112,3 +112,8 @@ header #now.chosen{border-color:#fff}
 .alert-popup-card small{opacity:.7}
 .alert-popup-close{position:absolute;right:.6rem;top:.6rem;width:2.4rem;height:2.4rem;padding:0;border-radius:50%;font-size:1.25rem;line-height:1}
 @media(min-width:600px){.alert-popup{align-items:flex-end;padding:1rem 1.25rem}.alert-popup-card{width:min(34rem,calc(100vw - 2.5rem))}}
+
+.display-scale{background:var(--card);border-radius:10px;padding:.65rem .8rem;margin:.75rem 0}
+.display-scale>label{display:flex;justify-content:space-between;align-items:center;gap:.5rem}
+.display-scale input[type=range]{display:block;width:100%;box-sizing:border-box;margin:.35rem 0}
+.scale-marks{display:flex;justify-content:space-between;color:var(--fg);opacity:.75;font-size:.8rem}

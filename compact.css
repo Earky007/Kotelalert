@@ -19,3 +19,17 @@ header #now{grid-area:1/2/4/3;margin:0;font-size:1.1rem;padding:.35rem .7rem}
 .ec p{padding:.2rem 0;font-size:.75rem}
 .spark .plot svg{height:52px}
 }
+
+/* Zjednodušený režim: kompaktní EkoNET a bez grafů na všech zařízeních. */
+body.simple-mode{padding:.4rem;line-height:1.3}
+.simple-mode #econet{grid-template-columns:repeat(auto-fill,minmax(7rem,1fr));gap:.3rem;margin:.3rem 0}
+.simple-mode .ec{border-radius:8px;padding:0 .35rem}
+.simple-mode .ev{min-height:2.2rem;gap:.25rem}
+.simple-mode .ev>span{font-size:1.05rem}
+.simple-mode .en{font-size:1.45rem}
+.simple-mode .es{font-size:1rem}
+.simple-mode .ec p{padding:.2rem 0;font-size:.72rem}
+.simple-mode .spark,.simple-mode #ranges,.simple-mode #run,.simple-mode #charts,.simple-mode #graphHint,#app>details:not(#schema){display:none!important}
+.simple-mode #values{gap:.3rem;margin:.3rem 0}
+.simple-mode #values div{padding:.35rem .25rem;border-radius:8px}
+.simple-mode #values span{font-size:1.2rem}
