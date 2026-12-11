@@ -49,33 +49,16 @@ def read():
             v = data.get(i)
             if name not in values and isinstance(v, (int, float)) and not isinstance(v, bool):
                 values[name] = round(v, 1)
-        # Dvířka: ecoNET může vracet položky 80/87 jako bool, 0/1 nebo text.
-        # Bereme pouze jednoznačné hodnoty a zároveň hledáme text "Otevřena dvířka kotle".
-        door_ids = list(dict.fromkeys([str(x) for x in CFG.get("door_ids", ["178", "181"])] + ["178", "181"]))
-        flags = [data.get(i) for i in door_ids]
-        def door_flag(v):
-            if isinstance(v, bool):
-                return v
-            if isinstance(v, (int, float)) and not isinstance(v, bool):
-                return v == 1
-            if isinstance(v, str):
-                t = v.strip().lower()
-                if t in ("1", "true", "on", "open", "opened", "otevreno", "otevřenо", "otevrena", "otevřená"):
-                    return True
-                if t in ("0", "false", "off", "closed", "zavreno", "zavřenо", "zavrena", "zavřená"):
-                    return False
-            return None
-        parsed = [door_flag(v) for v in flags]
-        if any(x is True for x in parsed):
+        # Dvířka: podle porovnání reálných dat kotle.
+        # OTEVŘENO  = 178 == 1 AND 181 == 0
+        # ZAVŘENO   = 178 == 4 AND 181 == 8
+        # Nepoužíváme jednotlivé hodnoty samostatně, protože by mohly způsobit falešné otevření.
+        door_178 = data.get("178")
+        door_181 = data.get("181")
+        if door_178 == 1 and door_181 == 0:
             values["door"] = 1
-        elif parsed and all(x is False for x in parsed if x is not None) and any(x is False for x in parsed):
+        elif door_178 == 4 and door_181 == 8:
             values["door"] = 0
-        else:
-            # Některé verze ecoNET neposílají 80/87 jako přímo číselnou hodnotu.
-            # Prohledejeme serializovaná data jen kvůli přesnému textu hlášení dvířek.
-            raw = json.dumps(data, ensure_ascii=False).lower()
-            if "otevřena dvířka kotle" in raw or "otevrena dvirka kotle" in raw:
-                values["door"] = 1
     except Exception as e:
         print("regParamsData:", e)
     # ze sysParams se posílají jen alarmy, jinak obsahuje hesla
