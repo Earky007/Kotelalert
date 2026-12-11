@@ -16,7 +16,7 @@ var pass = localStorage.getItem('ka.pass') || '', key, filled = false;
 var lastPopupState = null, lastPopupDoor = null, alertAudio = null;
 var fields = { alarm: 'Alarmy regulátoru', high: 'Vysoká teplota od (°C)', critical: 'Kritická teplota od (°C)', low: 'Nízká teplota do (°C)',
   fuel: 'Palivo pod (%)', offline: 'Nedostupný po (min)', repeat: 'Opakovat kritické po (min)', quiet: 'V noci jen kritické',
-  supervision: 'Přechod do udržování', door: 'Dvířka otevřená déle než 2 min', source: 'Změna paliva (pelety / dřevo)', start: 'Roztápění a provoz', stop: 'Zastavení a dohořívání' };
+  supervision: 'Přechod do udržování', door: 'Dvířka otevřená déle než 2 min', source: 'Změna paliva (pelety / dřevo)', start: 'Roztápění a provoz', stop: 'Zastavení a dohořívání', stalozar: 'Stáložár (začátek a konec)' };
 var tiles = [['powerKW', '⚡', 'Výkon', ' kW'], ['fuelFlow', '🍂', 'Spotřeba', ' kg/h'], ['fanPower', '💨', 'Výkon ventilátoru', ' %'], ['flame', '🔆', 'Plamen', ' %'], ['setTemp', '🎯', 'Nastavená teplota', ' °C'], ['returnTemp', '↩️', 'Zpátečka', ' °C'], ['state', '📟', 'Stav kotle'], ['source', '🪵', 'Topí na'], ['water', '🚿', 'Teplota vody', ' °C'], ['flue', '♨️', 'Spaliny', ' °C'],
   ['temp', '🔥', 'Kotel', ' °C'], ['outside', '🌤️', 'Venku', ' °C'], ['feederTemp', '🌡️', 'Podavač', ' °C'], ['power', '⚡', 'Výkon', ' %'], ['fuel', '⛽', 'Palivo', ' %'],
   ['fan', '🌀', 'Ventilátor'], ['feeder', '⚙️', 'Šnek'], ['lighter', '🔥', 'Zapalovač'], ['pump', '💧', 'Čerpadlo topení'], ['pumpWater', '🚰', 'Čerpadlo vody'], ['exhaust', '🌀', 'Výkon odtahu', ' %'], ['exhaustOn', '🌀', 'Odtahový ventilátor'], ['pumpCirc', '🔁', 'Cirkulační čerpadlo'], ['waterSet', '🎯', 'Nastavená teplota vody', ' °C']];
@@ -154,7 +154,7 @@ function charts() {
     sc.onscroll = function () { scrolls[k] = sc.scrollLeft < sc.scrollWidth - sc.clientWidth - 5 ? sc.scrollLeft : null; };
   });
 }
-var RUN = [['Nejede', '⏸️', '#8a979d'], ['Jede na pelety', '🌰', '#d9831f'], ['Jede na dřevo', '🌲', '#2f8f4e'], ['Udržování', '♨️', '#4a78c2']];
+var RUN = [['Nejede', '⏸️', '#8a979d'], ['Jede na pelety', '🌰', '#d9831f'], ['Jede na dřevo', '🌲', '#2f8f4e'], ['Udržování', '♨️', '#4a78c2'], ['Stáložár', '🪵', '#8b5a2b']];
 function clock(t) { return new Date(t).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' }); }
 function runChart() {
   $('run').textContent = '';
@@ -163,7 +163,7 @@ function runChart() {
   var pos = old && old.scrollLeft < old.scrollWidth - old.clientWidth - 5 ? old.scrollLeft : null;
   $('run').textContent = '';
   if (graphs.indexOf('run') < 0) return;
-  var w = period(), span = w.span, from = w.from, bar = '', total = [0, 0, 0, 0], sum = 0, parts = [];
+  var w = period(), span = w.span, from = w.from, bar = '', total = RUN.map(function () { return 0; }), sum = 0, parts = [];
   last.samples.forEach(function (s, i) {
     if (s.r == null) return;
     var next = last.samples[i + 1], end = Math.min(next ? next.t : Date.now(), s.t + 360000, w.to), start = Math.max(s.t, from);

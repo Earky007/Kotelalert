@@ -27,9 +27,9 @@ module.exports = async (req, res) => {
   }
   await evaluate(cfg, run, newAlarm);
   if (req.method === 'POST' && req.body && req.body.ok) {
-    // r: 0 nejede, 1 pelety, 2 dřevo, 3 udržování
+    // r: 0 nejede, 1 pelety, 2 dřevo, 3 udržování, 4 stáložár
     const m = run.values.mode, wood = String(run.values.source).startsWith('dřevo');
-    const r = m === 17 ? 2 : [4, 18, 20].includes(m) ? 3 : [2, 3, 12].includes(m) ? (wood ? 2 : 1) : m === 23 ? (wood ? 2 : 1) : 0;
+    const r = run.values.stalozar === 1 && m !== 8 && m !== 15 ? 4 : m === 17 ? 2 : [4, 18, 20].includes(m) ? 3 : [2, 3, 12].includes(m) ? (wood ? 2 : 1) : m === 23 ? (wood ? 2 : 1) : 0;
     // čerpadla: změna stavu topení nebo vody (zapnuto/vypnuto)
     const pp = (run.values.pump ? 1 : 0) + (run.values.pumpWater ? 2 : 0);
     const pumpChanged = run.pp !== undefined && pp !== run.pp;

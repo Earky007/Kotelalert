@@ -44,3 +44,10 @@ Na cron-job.org nastavit každých 5 minut `https://VAS-PROJEKT.vercel.app/api/i
 - Zobrazí se jen hodnoty, které regulátor posílá. Nově: odtahový ventilátor, cirkulační čerpadlo, nastavená teplota vody.
 - Lambda se dělí deseti, hodnota 255 u nastavené lambdy se považuje za nenastavenou.
 - Dřevo se pozná podle toho, že běží jen odtahový ventilátor. Při topení dřevem se nehlásí docházející palivo.
+
+## Stáložár
+- Regulátor při topení dřevem hlásí režim 5 (Pozastaveno) a zároveň zapne hlášení č. 84 „Stáložár - vypnuto mechanismem detekce paliva“.
+- Agent čte položku 84 z `regParamsData` (číslo jde změnit v `config.json` klíčem `stalozar_id`) a posílá ji jako `stalozar` (1/0).
+- Aplikace pak ukáže stav „Stáložár“, zdroj „dřevo“, v grafu chodu kotle samostatný pruh 🪵 a nehlásí docházející palivo.
+- Nové nastavení upozornění „Stáložár (začátek a konec)“ je ve výchozím stavu zapnuté.
+- Po nasazení je nutné na domácím Androidu udělat `git pull` a agenta spustit znovu.

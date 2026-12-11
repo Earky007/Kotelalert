@@ -21,6 +21,8 @@ IDS = {"fanPower": "1795", "exhaust": "69", "flame": "37", "powerKW": "1793", "f
 # záloha, když tyto hodnoty chybí v regParams
 IDS_FALLBACK = {"feederTemp": "1026", "temp": "1024", "flue": "1030", "outside": "1027", "water": "1025", "returnTemp": "47"}
 IDS.update(CFG.get("ids", {}))
+# Stáložár: hlášení č. 84 "Stáložár - vypnuto mechanismem detekce paliva" (true = kotel je ve stavu Stáložár)
+STALOZAR_ID = str(CFG.get("stalozar_id", "84"))
 
 def call(url, headers, body=None):
     req = urllib.request.Request(url, data=body, headers=headers)
@@ -59,6 +61,10 @@ def read():
             values["door"] = 1
         elif door_178 == 4 and door_181 == 8:
             values["door"] = 0
+        # Stáložár: regulátor hlásí režim 5 (Pozastaveno) a zároveň zapne hlášení 84.
+        # Posílá se 1/0, jen když položka v regParamsData existuje.
+        if STALOZAR_ID in data:
+            values["stalozar"] = 1 if data[STALOZAR_ID] else 0
     except Exception as e:
         print("regParamsData:", e)
     # ze sysParams se posílají jen alarmy, jinak obsahuje hesla
