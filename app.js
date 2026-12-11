@@ -517,7 +517,9 @@ size(localStorage.getItem('ka.big') !== '0');
 // Celkové měřítko uživatelského rozhraní; ukládá se pouze v tomto prohlížeči.
 function applyUiScale(value) {
   var n = Math.max(80, Math.min(120, Number(value) || 100));
-  document.documentElement.style.zoom = String(n / 100);
+  // Měřítko přes kořenovou velikost písma: zvětšuje i ikony (emoji),
+  // protože jejich velikosti jsou definované v rem.
+  document.documentElement.style.fontSize = n + '%';
   $('uiScale').value = String(n);
   $('uiScaleValue').textContent = n + ' %';
 }
