@@ -49,10 +49,33 @@ def read():
             v = data.get(i)
             if name not in values and isinstance(v, (int, float)) and not isinstance(v, bool):
                 values[name] = round(v, 1)
-        # dvířka: hlášení "Otevřena dvířka kotle" (80, 87); ověř při otevřených dvířkách, změna jde v config.json v "door_ids"
-        flags = [data.get(i) for i in CFG.get("door_ids", ["80", "87"])]
-        if any(isinstance(f, bool) for f in flags):
-            values["door"] = 1 if any(f is True for f in flags) else 0
+        # Dvířka: ecoNET může vracet položky 80/87 jako bool, 0/1 nebo text.
+        # Bereme pouze jednoznačné hodnoty a zároveň hledáme text "Otevřena dvířka kotle".
+        door_ids = list(dict.fromkeys([str(x) for x in CFG.get("door_ids", ["178", "181"])] + ["178", "181"]))
+        flags = [data.get(i) for i in door_ids]
+        def door_flag(v):
+            if isinstance(v, bool):
+                return v
+            if isinstance(v, (int, float)) and not isinstance(v, bool):
+                return v == 1
+            if isinstance(v, str):
+                t = v.strip().lower()
+                if t in ("1", "true", "on", "open", "opened", "otevreno", "otevřenо", "otevrena", "otevřená"):
+                    return True
+                if t in ("0", "false", "off", "closed", "zavreno", "zavřenо", "zavrena", "zavřená"):
+                    return False
+            return None
+        parsed = [door_flag(v) for v in flags]
+        if any(x is True for x in parsed):
+            values["door"] = 1
+        elif parsed and all(x is False for x in parsed if x is not None) and any(x is False for x in parsed):
+            values["door"] = 0
+        else:
+            # Některé verze ecoNET neposílají 80/87 jako přímo číselnou hodnotu.
+            # Prohledejeme serializovaná data jen kvůli přesnému textu hlášení dvířek.
+            raw = json.dumps(data, ensure_ascii=False).lower()
+            if "otevřena dvířka kotle" in raw or "otevrena dvirka kotle" in raw:
+                values["door"] = 1
     except Exception as e:
         print("regParamsData:", e)
     # ze sysParams se posílají jen alarmy, jinak obsahuje hesla

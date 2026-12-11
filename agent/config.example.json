@@ -5,8 +5,5 @@
   "server": "https://VAS-PROJEKT.vercel.app",
   "token": "STEJNY_JAKO_AGENT_TOKEN",
   "interval": 30,
-  "door_ids": [
-    "80",
-    "87"
-  ]
+  "door_ids": ["178", "181"]
 }
